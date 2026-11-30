@@ -45,3 +45,26 @@ Sunucuyu durdurmak için terminalde `Control + C` tuşlarına basın.
 - Kumandanın kırılma mesafesi ve dönüş açıları `app.js` içindeki `breakProgress` bölümünden değiştirilebilir.
 
 > Not: `index.html` dosyasını doğrudan çift tıklayarak da açabilirsiniz; ancak en doğru sonuç için yerel sunucu yöntemi önerilir.
+
+## Canlı sürüş (kamera + model + ESP32)
+
+Sitedeki **Canlı sürüş** bölümü kamerayı, modeli ve aracı gerçekten kullanır. Bunun için düz `http.server` yerine proje kökünden köprü sunucusu çalıştırılır:
+
+```bash
+source .venv/bin/activate        # requirements.txt kurulu olmalı
+python web_server.py             # http://localhost:4173
+python web_server.py --url http://192.168.4.1   # araç adresi elle (boşsa otomatik bulunur)
+```
+
+- Sunucu açılınca kamera ve model hemen çalışır; araç bağlı olsun olmasın tahmin ekranda görünür.
+- Kamera görüntüsü koyu siyah-beyaz, el iskeleti renkli (avuç mor, her parmak ayrı renk). Model renkli kareyle çalışır.
+- Sağ panel: aracın durumu, bağlantı, sınıf olasılıkları ve büyük puntoyla modelin tahmini (GAZ / GERİ / SOL / SAĞ).
+- **Sürüşü başlat:** hareketler araca gider. Araç bağlı değilse sürüş ekranda simüle edilir. Araç sonradan bağlanırsa sürüş güvenlik için kapanır.
+- **DUR** (ya da Space): araca `/stop` gider, sürüş kapanır; kamera açık kalır. Sekme kapanınca da araç durur.
+- Araç arka planda aranır (`handpilot.local`, `192.168.4.1`, sonra laptopun bulunduğu ağ). Bağlantı 5 sn koparsa yeniden aranır.
+- Kamera kaybolursa araç hemen durur, kamera kendiliğinden yeniden açılır.
+- Sürüş kayıtları `logs/drive_*.csv` dosyasına yazılır (`main.py` ile aynı biçim).
+
+**Telefon hotspot'u ile:** araç ve laptop aynı hotspot'a bağlanır. iPhone'da "Uyumluluğu En Üst Düzeye Çıkar" açık olmalı (ESP32 yalnızca 2.4 GHz görür). Hotspot adı ve şifresi `firmware/handpilot_esp32/wifi_secrets.h` dosyasına yazılır (git'e gitmez). Araç hotspot'u bulamazsa kendi `HandPilot-Car` ağını açar ve hotspot'u arka planda denemeye devam eder.
+
+Site düz statik sunucuyla açılırsa Canlı sürüş bölümü "sunucu çalışmıyor" uyarısı gösterir; simülasyon normal çalışır.

@@ -7,8 +7,9 @@
     <meta name="theme-color" content="#d9ff43" />
     <title>HandPilot Car — Kumanda Yok, Elin Direksiyon</title>
     <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=8" />
-    <link rel="stylesheet" href="./styles.css?v=27" />
-    <script src="./app.js?v=10" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=30" />
+    <script src="./app.js?v=11" defer></script>
+    <script src="./live.js?v=7" defer></script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main">İçeriğe geç</a>
@@ -39,6 +40,7 @@
       </a>
       <nav class="main-nav" aria-label="Ana menü">
         <a href="#experience">Deneyim</a>
+        <a href="#live">Canlı sürüş</a>
         <a href="#gestures">Hareketler</a>
         <a href="#system">Sistem</a>
         <a href="#model">Model</a>
@@ -49,6 +51,7 @@
       </button>
       <nav class="mobile-nav" id="mobile-nav" aria-label="Mobil menü">
         <a href="#experience">Deneyim</a>
+        <a href="#live">Canlı sürüş</a>
         <a href="#gestures">Hareketler</a>
         <a href="#system">Sistem</a>
         <a href="#model">Model</a>
@@ -57,7 +60,8 @@
 
     <div class="filter-rail" aria-label="Sayfa bölümleri">
       <a class="filter-chip is-active" href="#top">Genel bakış</a>
-      <a class="filter-chip" href="#experience">Canlı kontrol</a>
+      <a class="filter-chip" href="#experience">Simülasyon</a>
+      <a class="filter-chip" href="#live">Canlı sürüş</a>
       <a class="filter-chip" href="#gestures">Hareket seti</a>
       <a class="filter-chip" href="#system">Mimari</a>
       <a class="filter-chip" href="#model">Model raporu</a>
@@ -254,6 +258,50 @@
               <span><b>Geri</b><small>Açık avuç</small></span>
             </button>
           </div>
+        </div>
+      </section>
+
+      <section class="live section-pad" id="live" aria-labelledby="live-title" data-connected="false" data-armed="false">
+        <div class="section-heading reveal">
+          <p class="eyebrow">CANLI SÜRÜŞ</p>
+          <h2 id="live-title">Elini göster.<br />Model tanısın.</h2>
+          <p>Kamera ve model hep açık. Araç bağlıysa “Sürüşü başlat” ile hareketler araca gider. Şüphe varsa araç durur.</p>
+        </div>
+
+        <div class="live-panel reveal">
+          <div class="live-video">
+            <img id="live-stream" alt="Canlı kamera görüntüsü ve el iskeleti" hidden />
+            <div class="live-video__empty" id="live-empty">
+              <strong id="live-empty-title">Kamera açılıyor…</strong>
+              <span id="live-empty-text"></span>
+            </div>
+          </div>
+
+          <aside class="live-side">
+            <div class="live-mode">
+              <small>ARAÇ</small>
+              <strong id="live-mode" data-mode="DURUYOR">DURUYOR</strong>
+              <span id="live-link" data-ok="">Araç aranıyor…</span>
+            </div>
+
+            <div class="live-probs" id="live-probs" aria-label="Model tahmini">
+              <div data-c="gaz"><span>✊ GAZ</span><i><b></b></i><em>—</em></div>
+              <div data-c="geri"><span>✋ GERİ</span><i><b></b></i><em>—</em></div>
+              <div data-c="sol"><span>👈 SOL</span><i><b></b></i><em>—</em></div>
+              <div data-c="sag"><span>👉 SAĞ</span><i><b></b></i><em>—</em></div>
+            </div>
+
+            <div class="live-guess" id="live-guess" data-c="yok" aria-live="polite">
+              <small>TAHMİN</small>
+              <strong id="live-guess-label">EL YOK</strong>
+              <span id="live-guess-pct">&nbsp;</span>
+            </div>
+
+            <div class="live-actions">
+              <button class="live-btn live-btn--go" id="live-drive" type="button">Sürüşü başlat</button>
+              <button class="live-btn live-btn--stop" id="live-stop" type="button">DUR <kbd>Space</kbd></button>
+            </div>
+          </aside>
         </div>
       </section>
 
