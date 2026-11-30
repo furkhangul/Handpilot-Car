@@ -103,7 +103,7 @@ const sectionObserver = new IntersectionObserver((entries) => {
   });
 }, { threshold: [0.15, 0.35, 0.6], rootMargin: '-18% 0px -55% 0px' });
 
-['top', 'experience', 'gestures', 'system', 'model', 'safety'].forEach((id) => {
+['top', 'experience', 'live', 'gestures', 'system', 'model', 'safety'].forEach((id) => {
   const section = id === 'top' ? document.querySelector('.hero') : document.getElementById(id);
   if (section) sectionObserver.observe(section);
 });

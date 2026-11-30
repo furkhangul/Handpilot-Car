@@ -160,12 +160,18 @@ document.getElementById('stop').addEventListener('pointerdown',stop);
 document.addEventListener('visibilitychange',stop);
 </script></body></html>)HTML";
 
-// Türkçe İ/ı ve büyük/küçük harf farkını yok sayarak karşılaştırmak için
+// Türkçe İ/ı, büyük/küçük harf, boşluk ve kesme işareti (' ’) farkını yok sayarak karşılaştırmak için:
+// "Furkan İphone u" == "Furkan iPhone’u"
 String ssidKey(const String& in) {
   String s = in;
   s.replace("İ", "I"); s.replace("ı", "I"); s.replace("i", "I");
   s.toUpperCase();
-  return s;
+  String out;
+  for (unsigned i = 0; i < s.length(); i++) {
+    char c = s[i];
+    if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) out += c;
+  }
+  return out;
 }
 
 // Ev ağını tarar, adı eşleşirse bağlanır. Bağlanırsa true.
@@ -183,6 +189,13 @@ bool joinHomeWifi() {
   }
   WiFi.scanDelete();
   if (found.length() == 0) { Serial.println("Ev agi bulunamadi (2.4 GHz mi?)"); return false; }
+  static bool evt = false;
+  if (!evt) {   // Bağlanamazsa nedenini yaz (202 = şifre yanlış, 15/204 = el sıkışma zaman aşımı, 201 = ağ yok)
+    evt = true;
+    WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) {
+      Serial.printf("WiFi koptu, neden=%d\n", info.wifi_sta_disconnected.reason);
+    }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+  }
   WiFi.begin(found.c_str(), HOME_PASSWORD);
   unsigned long t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < HOME_TIMEOUT_MS) delay(200);
@@ -204,11 +217,23 @@ void setup() {
   delay(200);
 
   // 2) WiFi: önce ev ağı, olmazsa kendi erişim noktası
-  if (!joinHomeWifi()) {
+  // Telefon hotspot'u bazen birkaç saniye geç görünür: birkaç kez dene, olmazsa kendi ağını aç
+  bool home = false;
+  for (int i = 0; i < HOME_TRIES && !home; i++) {
+    if (i) { Serial.printf("Tekrar deneniyor (%d/%d)\n", i + 1, HOME_TRIES); delay(1500); }
+    home = joinHomeWifi();
+  }
+  if (!home) {
+    // Kendi ağını aç, ama ev ağını / hotspot'u arka planda denemeye devam et (AP + STA birlikte)
     WiFi.disconnect(true);
-    WiFi.mode(WIFI_AP);
+    WiFi.mode(String(HOME_SSID).length() ? WIFI_AP_STA : WIFI_AP);
     WiFi.softAP(AP_SSID, AP_PASSWORD, 1, 0, 1);  // kanal 1, gizli değil, en fazla 1 istemci
     Serial.printf("AP started %s  SSID=%s\n", WiFi.softAPIP().toString().c_str(), AP_SSID);
+    if (String(HOME_SSID).length()) {
+      WiFi.setAutoReconnect(true);
+      WiFi.begin(HOME_SSID, HOME_PASSWORD);
+      Serial.println("Ev agi / hotspot arka planda deneniyor");
+    }
   }
   WiFi.setSleep(false);                          // Gecikmeyi düşürür
   if (MDNS.begin(MDNS_NAME)) MDNS.addService("http", "tcp", 80);
@@ -222,8 +247,33 @@ void setup() {
   server.begin();
 }
 
+// AP modundayken ev ağına / hotspot'a geç bağlanmayı dener (araç dururken, 15 sn'de bir)
+void retryHome() {
+  static unsigned long last = 0;
+  static bool wasUp = false;
+  if (!(WiFi.getMode() & WIFI_MODE_STA) || !(WiFi.getMode() & WIFI_MODE_AP)) return;
+  bool up = WiFi.status() == WL_CONNECTED;
+  if (up && !wasUp) {
+    Serial.printf("HOME connected %s  SSID=%s  http://%s.local\n",
+                  WiFi.localIP().toString().c_str(), WiFi.SSID().c_str(), MDNS_NAME);
+    MDNS.end();
+    if (MDNS.begin(MDNS_NAME)) MDNS.addService("http", "tcp", 80);
+  }
+  wasUp = up;
+  // Laptop aracın kendi ağına bağlandıysa aramayı bırak: STA taraması AP bağlantısını kısa kısa koparır
+  if (!up && WiFi.softAPgetStationNum() > 0) {
+    if (WiFi.getAutoReconnect()) { WiFi.setAutoReconnect(false); WiFi.disconnect(false, false); }
+    return;
+  }
+  if (!WiFi.getAutoReconnect()) WiFi.setAutoReconnect(true);
+  if (up || moving || millis() - last < 15000) return;
+  last = millis();
+  WiFi.begin(HOME_SSID, HOME_PASSWORD);
+}
+
 void loop() {
   server.handleClient();
+  retryHome();
   if (moving && millis() - lastCmdMs > WATCHDOG_MS) {
     Serial.println("WATCHDOG: 1 sn komut yok");
     stopMotors();
