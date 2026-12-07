@@ -32,7 +32,7 @@ import numpy as np
 import requests
 
 from handpilot import config
-from handpilot.car_client import CarClient, find_car_url
+from handpilot.car_client import CarClient, SerialCarClient, find_car_url, find_serial_port
 from handpilot.controller import Controller, DriveCommand
 
 WEB_DIR = config.ROOT / "web-arayuzu"
@@ -121,7 +121,7 @@ class Pilot:
         self.armed = False             # Araca sürüş komutu gönderilsin mi
         self.state: dict = {
             "phase": "başlatılıyor", "camera_ok": False, "armed": False,
-            "car_url": None, "car_search": True, "link_ok": False, "ping_ms": None,
+            "car_url": None, "car_link": None, "car_search": True, "link_ok": False, "ping_ms": None,
             "fps": 0.0, "hand": 0, "label": "yok", "confidence": 0.0, "probs": {},
             "cmd": {"d": 0, "speed": 0, "turn": "N", "mode": "DURUYOR", "reason": "init"},
         }
@@ -149,10 +149,7 @@ class Pilot:
         car = self.car
         if car:
             car.set_latest(DriveCommand(0, 0, "N", "estop"))
-            try:
-                requests.get(f"{car.url}/stop", timeout=0.5)
-            except requests.RequestException:
-                pass  # ESP32 watchdog'u 1 sn içinde yine durdurur
+            car.stop_now()   # Olmazsa ESP32 watchdog'u 1 sn içinde yine durdurur
 
     def shutdown(self) -> None:
         self.emergency_stop()
@@ -162,18 +159,25 @@ class Pilot:
 
     # ---------- araç ----------
     def _car_watch(self) -> None:
-        """Araç yoksa arar; bağlantı 5 sn koparsa (araç yeniden başlayıp IP değiştirdiyse) yeniden arar."""
+        """Araç yoksa arar: önce USB kablosu, sonra WiFi. Bağlantı 5 sn koparsa (kablo çekildi,
+        araç yeniden başlayıp IP değiştirdi) yeniden arar; kablo çekilince WiFi'a geçer."""
         lost_since = None
         while not self._quit.is_set():
             car = self.car
             if car is None:
                 self._set(car_search=True, link_ok=False, ping_ms=None)
-                url = self.fixed_url if self.fixed_url and _is_car(self.fixed_url) else (
-                    None if self.fixed_url else discover_car())
-                if url:
+                new: CarClient | None = None
+                port = None if self.fixed_url else find_serial_port()
+                if port:
+                    new = SerialCarClient(port).open()   # Kart açılışı ~25 sn sürebilir
+                if new is None:
+                    url = self.fixed_url if self.fixed_url and _is_car(self.fixed_url) else (
+                        None if self.fixed_url else discover_car())
+                    new = CarClient(url) if url else None
+                if new:
                     self.set_armed(False)   # Simülasyonda sürerken araç bağlanırsa birden kalkmasın
-                    self.car = CarClient(url).start()
-                    self._set(car_url=url, car_search=False)
+                    self.car = new.start()
+                    self._set(car_url=new.url, car_search=False, car_link="usb" if new.url.startswith("usb:") else "wifi")
                     lost_since = None
                 else:
                     self._quit.wait(3)
@@ -182,7 +186,7 @@ class Pilot:
             if lost_since and time.monotonic() - lost_since > 5:
                 self.car = None
                 car.close()
-                self._set(car_url=None)
+                self._set(car_url=None, car_link=None)
             self._quit.wait(1)
 
     # ---------- kamera + model ----------
@@ -321,13 +325,9 @@ def make_handler(pilot: Pilot):
             if path == "/api/state":
                 return self._json(pilot.snapshot())
             if path == "/api/car/status":
-                url = pilot.snapshot().get("car_url")
-                if not url:
-                    return self._json({"ok": False})
-                try:
-                    return self._json({"ok": True, **requests.get(f"{url}/status", timeout=1).json()})
-                except (requests.RequestException, ValueError):
-                    return self._json({"ok": False})
+                car = pilot.car
+                st = car.status() if car else None
+                return self._json({"ok": True, **st} if st else {"ok": False})
             if path == "/api/stream":
                 return self._stream()
             return super().do_GET()

@@ -54,10 +54,10 @@
     el.mode.dataset.mode = s.cmd.mode;
 
     if (s.link_ok) {
-      el.link.textContent = `Bağlı · ${s.ping_ms ?? '—'} ms${s.armed ? '' : ' · sürüş kapalı'}`;
+      el.link.textContent = `${s.car_link === 'usb' ? 'USB kablo' : 'WiFi'} · ${s.ping_ms ?? '—'} ms${s.armed ? '' : ' · sürüş kapalı'}`;
       el.link.dataset.ok = 'true';
     } else {
-      el.link.textContent = 'Araç bağlı değil · simülasyon';
+      el.link.textContent = s.car_search ? 'Araç aranıyor · simülasyon' : 'Araç bağlı değil · simülasyon';
       el.link.dataset.ok = 'false';
     }
 

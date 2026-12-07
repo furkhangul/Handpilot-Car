@@ -324,8 +324,44 @@ void retryHome() {
   tryStart = millis();
 }
 
+// ---------- USB seri komutlar (laptop kabloyla bağlıyken WiFi gerekmez) ----------
+//   P                 -> @HANDPILOT <vbat> <moving>   (yoklama / bulma)
+//   C <d> <s> <t> <seq> -> @OK <seq>  ya da  @ERR <neden>   (aynı kurallar: /cmd)
+//   S                 -> @OK 0   (anında dur)
+// Cevaplar '@' ile başlar; diğer seri satırlar günlüktür.
+void handleSerial() {
+  static String line;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') { if (line.length() < 64) line += c; continue; }
+    String cmd = line; line = "";
+    cmd.trim();
+    if (cmd == "P") {
+      Serial.printf("@HANDPILOT %.2f %d\n", readVbat(), moving ? 1 : 0);
+    } else if (cmd == "S") {
+      stopMotors();
+      lastCmdMs = millis();
+      Serial.println("@OK 0");
+    } else if (cmd.startsWith("C ")) {
+      int d, sp; char t; long seq;
+      if (sscanf(cmd.c_str(), "C %d %d %c %ld", &d, &sp, &t, &seq) != 4 ||
+          d < -1 || d > 1 || sp < 0 || sp > 255 || !(t == 'N' || t == 'L' || t == 'R')) {
+        Serial.println("@ERR gecersiz"); continue;
+      }
+      if (seq == 1) lastSeq = 0;   // İstemci yeniden başladı
+      if (seq <= lastSeq) { Serial.printf("@ERR eski %ld\n", lastSeq); continue; }
+      lastSeq = seq;
+      lastCmdMs = millis();
+      drive(d, sp, t);
+      Serial.printf("@OK %ld\n", seq);
+    }
+  }
+}
+
 void loop() {
   server.handleClient();
+  handleSerial();
   retryHome();
   if (moving && millis() - lastCmdMs > WATCHDOG_MS) {
     Serial.println("WATCHDOG: 1 sn komut yok");

@@ -69,6 +69,10 @@ python web_server.py --url http://192.168.4.1   # araç adresi elle (boşsa otom
 
 Site düz statik sunucuyla açılırsa Canlı sürüş bölümü "sunucu çalışmıyor" uyarısı gösterir; simülasyon normal çalışır.
 
+## Araç bağlantısı: USB kablo ya da WiFi
+
+`web_server.py` aracı önce **USB kablosunda** arar (kablo takılıysa WiFi gerekmez, gecikme ~3 ms), bulamazsa WiFi'da (hotspot ya da aracın kendi ağı). Kablo çekilince 5 sn içinde WiFi'a geçer. Arayüzde bağlantı türü yazar: `USB kablo · 3 ms` ya da `WiFi · 40 ms`.
+
 ## Aracın üstünde (ESP32)
 
 Site, aracın dosya sistemine de yüklenebilir. Araç açıkken tarayıcıda aracın adresi açılınca (ör. `http://handpilot.local` ya da `http://192.168.4.1`) site gelir:
