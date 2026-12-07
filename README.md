@@ -939,6 +939,9 @@ Komut satırının başında `(.venv)` görünmüyorsa ortam aktif değildir.
 | Klavyeyle sür | `python tools/keyboard_drive.py` | 🔜 |
 | **Elle sür** | `python main.py` | 🔜 |
 | Testler | `pytest` | 🔜 |
+| **Web arayüzüyle sür** (kamera + model + araç) | `python web_server.py` → http://localhost:4173/#live | ✅ |
+| Araç yazılımını yükle | `bash tools/esp32_yukle.sh` | ✅ |
+| Web arayüzünü araca yükle | `bash tools/esp32_site_yukle.sh` (`FIRMWARE=1` ile yazılımı da yükler) | ✅ |
 
 ### 14.3 Sürüşten önce (her seferinde)
 

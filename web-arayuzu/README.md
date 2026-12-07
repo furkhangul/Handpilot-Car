@@ -68,3 +68,16 @@ python web_server.py --url http://192.168.4.1   # araç adresi elle (boşsa otom
 **Telefon hotspot'u ile:** araç ve laptop aynı hotspot'a bağlanır. iPhone'da "Uyumluluğu En Üst Düzeye Çıkar" açık olmalı (ESP32 yalnızca 2.4 GHz görür). Hotspot adı ve şifresi `firmware/handpilot_esp32/wifi_secrets.h` dosyasına yazılır (git'e gitmez). Araç hotspot'u bulamazsa kendi `HandPilot-Car` ağını açar ve hotspot'u arka planda denemeye devam eder.
 
 Site düz statik sunucuyla açılırsa Canlı sürüş bölümü "sunucu çalışmıyor" uyarısı gösterir; simülasyon normal çalışır.
+
+## Aracın üstünde (ESP32)
+
+Site, aracın dosya sistemine de yüklenebilir. Araç açıkken tarayıcıda aracın adresi açılınca (ör. `http://handpilot.local` ya da `http://192.168.4.1`) site gelir:
+
+```bash
+bash tools/esp32_site_yukle.sh             # yalnızca siteyi yükler (kart USB ile bağlı)
+FIRMWARE=1 bash tools/esp32_site_yukle.sh  # önce araç yazılımını, sonra siteyi yükler
+```
+
+- Araçtan açılan sitede tanıtım ve simülasyon çalışır. **Canlı sürüş (kamera + model) laptopta çalışır**; bunun için `python web_server.py` gerekir.
+- Araç giderken site dosyaları sunulmaz (sürüş komutları gecikmesin).
+- `web-arayuzu/` değişince siteyi araca yeniden yüklemek gerekir.

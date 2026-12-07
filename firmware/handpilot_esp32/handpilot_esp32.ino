@@ -2,7 +2,7 @@
 //
 // Açılışta motorlar KAPALI, sonra WiFi: önce ev ağı (wifi_secrets.h, http://handpilot.local),
 // bulunamazsa kendi erişim noktası açılır (HandPilot-Car, 192.168.4.1).
-//   GET /                          -> "HandPilot-Car OK"
+//   GET /                          -> web arayüzü (LittleFS'te varsa; tools/esp32_site_yukle.sh), yoksa "HandPilot-Car OK"
 //   GET /kumanda                   -> telefondan basılı tutmalı test kumandası (laptopsuz)
 //   GET /cmd?d=1&s=180&t=N&seq=1   -> sür
 //        d:  1 ileri · -1 geri · 0 ilerleme yok (s > 0 ve t = L/R ise YERİNDE dönüş)
@@ -14,6 +14,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
+#include <LittleFS.h>
 #include "config.h"
 #if __has_include("wifi_secrets.h")
 #include "wifi_secrets.h"
@@ -205,6 +206,34 @@ bool joinHomeWifi() {
   return true;
 }
 
+// ---------- Web arayüzü (LittleFS) ----------
+const char* contentType(const String& p) {
+  if (p.endsWith(".html")) return "text/html; charset=utf-8";
+  if (p.endsWith(".css"))  return "text/css; charset=utf-8";
+  if (p.endsWith(".js"))   return "application/javascript; charset=utf-8";
+  if (p.endsWith(".svg"))  return "image/svg+xml";
+  if (p.endsWith(".png"))  return "image/png";
+  if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+  if (p.endsWith(".webp")) return "image/webp";
+  if (p.endsWith(".ico"))  return "image/x-icon";
+  if (p.endsWith(".json")) return "application/json";
+  if (p.endsWith(".woff2")) return "font/woff2";
+  return "application/octet-stream";
+}
+
+// Dosya varsa gönderir. Sürüş sırasında büyük dosya göndermek /cmd'yi geciktirmesin diye araç giderken sunmaz.
+bool serveFile(String path) {
+  if (moving) return false;
+  if (path.endsWith("/")) path += "index.html";
+  if (!LittleFS.exists(path)) return false;
+  File f = LittleFS.open(path, "r");
+  if (!f) return false;
+  server.sendHeader("Cache-Control", "no-cache");
+  server.streamFile(f, contentType(path));
+  f.close();
+  return true;
+}
+
 void setup() {
   // 1) Önce motorlar kesin kapalı (WiFi'dan ÖNCE)
   pinMode(PIN_STBY, OUTPUT); digitalWrite(PIN_STBY, LOW);
@@ -238,12 +267,19 @@ void setup() {
   WiFi.setSleep(false);                          // Gecikmeyi düşürür
   if (MDNS.begin(MDNS_NAME)) MDNS.addService("http", "tcp", 80);
 
-  server.on("/", []() { server.send(200, "text/plain", "HandPilot-Car OK"); });
+  // Web arayüzü kartın dosya sisteminden sunulur (web-arayuzu/ -> LittleFS). Yoksa eski kısa cevap.
+  bool fs = LittleFS.begin(false);
+  Serial.printf("LittleFS %s\n", fs ? (LittleFS.exists("/index.html") ? "hazir (web arayuzu var)" : "bos") : "yok");
+  server.on("/", []() {
+    if (!serveFile("/index.html")) server.send(200, "text/plain", "HandPilot-Car OK");
+  });
   server.on("/kumanda", []() { server.send_P(200, "text/html", KUMANDA_HTML); });
   server.on("/cmd", handleCmd);
   server.on("/stop", handleStop);
   server.on("/status", handleStatus);
-  server.onNotFound([]() { server.send(404, "text/plain", "yok"); });
+  server.onNotFound([]() {
+    if (!serveFile(server.uri())) server.send(404, "text/plain", "yok");
+  });
   server.begin();
 }
 
