@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101213">
+  <title>HandPilot Car | 3B Sistem Simülasyonu</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
+  <script type="module" src="./simulation.mjs?v=8"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="./" aria-label="HandPilot simülasyon ana sayfa"><span class="mark">H<span>P</span></span><span><strong>HANDPILOT</strong><small>CAR / 3D LAB</small></span></a>
+    <div class="topbar-center"><span class="topbar-line"></span> YAPAY ZEKÂ DESTEKLİ ARAÇ <span class="topbar-line"></span></div>
+    <span class="topbar-tag">SİSTEM GÖRSELLEŞTİRME · V1</span>
+  </header>
+
+  <main class="layout">
+    <section class="intro" aria-labelledby="title">
+      <div class="eyebrow"><span class="live-dot"></span> HANDPILOT / DİJİTAL MODEL</div>
+      <h1 id="title">Bir el hareketi.<br><em>Dört tekerlek.</em></h1>
+      <p>Sanal elin pozunu seç; araç modelinin nasıl tepki verdiğini üç boyutlu simülasyonda izle.</p>
+    </section>
+
+    <div class="workspace">
+      <aside class="controls panel" aria-labelledby="controls-title">
+        <div class="panel-kicker">KONTROL / 01</div>
+        <h2 id="controls-title">Sanal el<span>.</span></h2>
+        <p class="side-copy">Sanal el bilgisayar kamerasına gösterilir; pozunu seçince 3B araç karşılık verir.</p>
+        <button id="hand-stage" class="hand-stage" type="button" data-pose="stop" aria-label="Sanal el: el yok. Sonraki poza geç">
+          <span class="hand-stage-top"><span id="hand-view-label">SAĞ EL / SANAL</span><span id="hand-signal-label" class="hand-stage-signal">● KAMERA ÖNÜ</span></span>
+          <span class="virtual-laptop" aria-hidden="true"><span class="virtual-laptop-screen"><span class="virtual-laptop-camera"></span><span class="virtual-laptop-frame"></span>
+          <svg class="hand-art" viewBox="0 0 260 300" aria-hidden="true">
+            <defs><linearGradient id="hand-fill" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e7ff90"/><stop offset="1" stop-color="#8fbd70"/></linearGradient></defs>
+            <g data-hand-shape="stop"><path class="hand-ghost" d="M102 279 L101 251 Q79 238 69 211 L32 159 C20 141 36 128 48 141 L76 174 Q82 179 82 163 L69 76 C66 57 86 52 91 70 L108 145 Q111 151 114 144 L108 41 C107 22 129 20 131 40 L139 141 Q140 149 145 141 L150 51 C151 32 172 34 171 54 L166 149 Q166 157 172 151 L186 87 C190 70 210 76 206 94 L190 181 Q188 223 164 249 L164 279 Z"/><path class="hand-cross" d="M90 118 L173 202 M173 118 L90 202"/></g>
+            <g data-hand-shape="forward"><path class="hand-skin" d="M96 279 L96 240 Q71 224 68 192 L68 137 Q69 118 83 116 L189 116 Q209 124 210 145 L210 190 Q204 224 178 240 L178 279 Z"/><path class="hand-finger" d="M69 157 L69 126 Q69 109 84 108 Q101 108 101 126 L101 165 Q86 176 69 163 Z"/><path class="hand-finger" d="M99 157 L99 105 Q99 88 115 87 Q133 87 133 106 L133 168 Q115 178 99 163 Z"/><path class="hand-finger" d="M131 156 L131 96 Q131 77 148 77 Q166 77 166 97 L166 168 Q148 179 131 163 Z"/><path class="hand-finger" d="M164 157 L164 108 Q164 90 181 90 Q200 90 200 109 L200 165 Q182 178 164 163 Z"/><path class="hand-thumb" d="M87 200 Q91 182 110 175 L173 157 Q194 151 208 159 Q221 168 217 182 Q213 195 194 195 L151 196 Q121 204 104 211 Z"/><path class="hand-thumb-line" d="M108 177 L174 158 Q195 151 208 160 Q220 168 216 182 Q212 194 193 194 L151 195 Q126 202 112 204"/><path class="hand-crease" d="M111 235 Q140 242 174 234"/></g>
+            <g data-hand-shape="reverse"><path class="hand-skin" d="M102 279 L101 251 Q79 238 69 211 L32 159 C20 141 36 128 48 141 L76 174 Q82 179 82 163 L69 76 C66 57 86 52 91 70 L108 145 Q111 151 114 144 L108 41 C107 22 129 20 131 40 L139 141 Q140 149 145 141 L150 51 C151 32 172 34 171 54 L166 149 Q166 157 172 151 L186 87 C190 70 210 76 206 94 L190 181 Q188 223 164 249 L164 279 Z"/><path class="hand-crease" d="M111 177 Q140 160 173 180 M105 195 Q137 184 165 195"/></g>
+            <g data-hand-shape="left"><path class="hand-skin" d="M112 279 L111 239 Q98 221 78 212 L31 185 Q16 177 20 166 Q24 156 40 161 L86 177 Q94 181 94 170 L89 133 Q86 112 99 106 Q112 101 119 115 L119 104 Q119 86 133 85 Q147 85 150 104 Q154 87 167 92 Q179 95 179 112 Q186 100 198 107 Q209 114 206 132 L205 189 Q206 221 177 242 L177 279 Z"/><path class="hand-crease" d="M96 134 L99 159 Q108 171 122 160 L120 118 M122 160 Q137 174 151 159 L150 110 M151 159 Q165 173 179 158 L179 118 M179 158 Q191 169 203 156 M91 187 Q123 180 139 200 M117 220 Q145 232 178 212"/><path class="thumb-highlight" d="M86 180 L31 172"/><circle class="thumb-tip" cx="30" cy="172" r="5"/></g>
+            <g data-hand-shape="right"><path class="hand-skin" d="M101 279 L100 239 Q77 224 69 190 L66 135 Q65 116 76 108 Q72 98 79 87 Q88 75 102 81 Q105 67 119 64 Q134 62 139 77 Q146 58 160 60 Q178 62 180 80 Q190 73 201 81 Q214 91 211 111 L210 135 L207 151 Q227 148 243 145 Q255 144 258 156 Q260 169 246 180 L207 196 Q201 228 178 243 L178 279 Z"/><path class="hand-back-shade" d="M77 123 Q91 102 107 112 Q123 97 140 106 Q160 96 179 109 Q194 105 201 126 Q184 145 149 141 Q108 137 79 160 Z"/><path class="hand-back-detail" d="M103 85 Q107 102 107 113 M139 78 Q142 98 142 110 M180 82 Q183 99 183 114 M100 153 Q139 145 176 157 M111 237 Q143 245 174 237"/><path class="thumb-highlight" d="M209 171 L246 160"/><circle class="thumb-tip" cx="246" cy="160" r="5"/></g>
+          </svg><span class="connection-lost-visual"><strong>×</strong><small>SİNYAL YOK</small></span>
+          <span id="laptop-feed-label" class="virtual-laptop-label">EL POZU / TEMSİLÎ KAMERA GÖRÜNÜMÜ</span></span><span class="virtual-laptop-base"></span></span>
+          <span class="hand-stage-bottom"><strong id="hand-pose-name">EL YOK</strong><small id="hand-pose-hint">Başlamak için aşağıdan bir el pozu seç</small></span>
+          <span class="hand-stage-tap">ELİ DEĞİŞTİR ↗</span>
+        </button>
+        <div class="hand-flow" aria-hidden="true"><span>SANAL EL</span><i></i><span>KOMUT</span><i></i><span>3B ARAÇ</span></div>
+        <div class="scenarios" id="scenarios" role="group" aria-label="Sanal el pozları ve güvenlik durumları">
+          <button type="button" data-scenario="forward"><span class="scenario-icon">✊</span><span>YUMRUK<small>İleri</small></span></button>
+          <button type="button" data-scenario="reverse"><span class="scenario-icon">✋</span><span>AÇIK AVUÇ<small>Geri</small></span></button>
+          <button type="button" data-scenario="left"><span class="scenario-icon">←</span><span>BAŞPARMAK SOL<small>Sola yönel</small></span></button>
+          <button type="button" data-scenario="right"><span class="scenario-icon">→</span><span>BAŞPARMAK SAĞ<small>Sağa yönel</small></span></button>
+          <button type="button" class="scenario-safety is-active" data-scenario="stop"><span class="scenario-icon warn">■</span><span>ELİ ÇEK / EL KAYBI<small>0,5 sn sonra güvenli duruş</small></span></button>
+          <button type="button" class="scenario-safety" data-scenario="linkLost"><span class="scenario-icon warn">×</span><span>BAĞLANTI KAYBI<small>Güvenli duruş</small></span></button>
+        </div>
+        <div class="control-foot"><span>SİMÜLASYON</span><strong>DONANIMDAN BAĞIMSIZ</strong></div>
+      </aside>
+
+      <section class="viewport panel" aria-labelledby="viewport-title">
+        <div class="viewport-head">
+          <div><div class="panel-kicker">MODEL / 02</div><h2 id="viewport-title">Araç anatomisi<span>.</span></h2></div>
+          <button id="reset-view" class="reset-button" type="button" aria-label="3B görünümü sıfırla">GÖRÜNÜMÜ SIFIRLA ↗</button>
+        </div>
+        <div id="scene" class="scene" role="img" aria-label="HandPilot aracının üç boyutlu görsel modeli; dört teker, şasi, devre, ESP32, pil ve motor sürücüsü">
+          <div id="scene-fallback" class="scene-fallback" hidden><strong>3B görünüm açılamadı</strong><span>Tarayıcıda WebGL desteğini kontrol edin.</span></div>
+          <div class="scene-grid" aria-hidden="true"></div>
+          <div class="scene-hud scene-hud--top"><span>HANDPILOT / SANAL ARAÇ</span><span id="scene-mode">DUR</span></div>
+          <div class="scene-hud scene-hud--bottom"><span>↔ SÜRÜKLE: DÖNDÜR &nbsp; / &nbsp; KAYDIR: YAKLAŞTIR</span><span>ÖLÇEK: TEMSİLÎ</span></div>
+          <div class="direction" id="direction" aria-hidden="true">■</div>
+        </div>
+        <div class="parts"><span><i class="part-dot yellow"></i> TT MOTOR + TEKER</span><span><i class="part-dot brown"></i> PERTİNAKS</span><span><i class="part-dot blue"></i> ESP32 / SÜRÜCÜ</span><span><i class="part-dot green"></i> GÜÇ HATTI</span></div>
+      </section>
+
+    </div>
+
+    <footer class="footer"><span>HANDPILOT-CAR · 3B SİMÜLASYON</span><span>Görsel senaryo · fiziksel araç kontrolü yok</span></footer>
+  </main>
+</body>
+</html>

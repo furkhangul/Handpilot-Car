@@ -14,7 +14,7 @@
 ![Ekip](https://img.shields.io/badge/ekip-8%20kişi-38BDF8)
 ![Lisans](https://img.shields.io/badge/lisans-MIT-blue)
 
-[Hareketler](#2-hareket-seti-v5-) · [Web arayüzü](#web-arayüzü) · [Mimari](#4-sistem-mimarisi) · [Veri seti](#9-veri-seti) · [Donanım](#12-araç-tarafı-firmware-ve-donanım) · [Kurulum](#14-kurulum-ve-çalıştırma) · [İstatistikler](#24-sayılarla-handpilot-car) · [Şablonlar](#25-şablonlar) · [Lisans](#26-lisans)
+[Hareketler](#2-hareket-seti-v5-) · [Web arayüzü](#web-arayüzü) · [3B simülasyon](#3b-sistem-simülasyonu) · [Mimari](#4-sistem-mimarisi) · [Veri seti](#9-veri-seti) · [Donanım](#12-araç-tarafı-firmware-ve-donanım) · [Kurulum](#14-kurulum-ve-çalıştırma) · [İstatistikler](#24-sayılarla-handpilot-car) · [Şablonlar](#25-şablonlar) · [Lisans](#26-lisans)
 
 </div>
 
@@ -74,6 +74,10 @@ Projeyi tanıtan statik web sitesi [`web-arayuzu/`](web-arayuzu/) klasöründedi
 Düzenlenecek dosyalar: içerik `index.html`, tasarım `styles.css`, simülasyon ve animasyonlar `app.js`, görseller `assets/`.
 
 <br clear="right">
+
+### 3B sistem simülasyonu
+
+[`prototip/`](prototip/) klasöründe, sanal el pozlarına göre aracın hareketini gösteren bağımsız bir 3B uygulama bulunur. Kurulum ve çalıştırma adımları için [simülasyon README dosyasına](prototip/README.md) bakın. Bu gösterim gerçek kamera veya fiziksel araca bağlı değildir.
 
 ---
 
