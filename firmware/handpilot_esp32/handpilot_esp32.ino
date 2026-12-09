@@ -282,6 +282,8 @@ void setup() {
   server.begin();
 }
 
+unsigned long lastSerialMs = 0;   // Son USB komutu: kablo varken WiFi taraması yapılmaz
+
 // AP modundayken ev ağına / hotspot'a geç bağlanmayı dener.
 // ESP32'nin tek telsizi var: sürekli bağlanma denemesi kendi ağının (HandPilot-Car) yayınını bozar ve
 // telefonlar ağı göremez. Bu yüzden 30 sn'de bir kısa tarama yapılır, ağ görünürse ancak o zaman bağlanılır.
@@ -301,6 +303,7 @@ void retryHome() {
   if (!up && wasUp) { Serial.println("Ev agi koptu"); last = millis(); }
   wasUp = up;
   if (up) return;
+  if (lastSerialMs && millis() - lastSerialMs < 20000) return;   // Kablo bağlı ve kullanılıyor: tarama yok
   if (trying) {                                   // Bağlanma denemesi en fazla HOME_TIMEOUT_MS sürer
     if (millis() - tryStart < HOME_TIMEOUT_MS) return;
     trying = false;
@@ -337,6 +340,7 @@ void handleSerial() {
     if (c != '\n') { if (line.length() < 64) line += c; continue; }
     String cmd = line; line = "";
     cmd.trim();
+    if (cmd == "P" || cmd == "S" || cmd.startsWith("C ")) lastSerialMs = millis();
     if (cmd == "P") {
       Serial.printf("@HANDPILOT %.2f %d\n", readVbat(), moving ? 1 : 0);
     } else if (cmd == "S") {
