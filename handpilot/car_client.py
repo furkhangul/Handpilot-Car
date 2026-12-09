@@ -73,7 +73,7 @@ class CarClient:
         """Kuyruğu beklemeden anında DUR."""
         try:
             return self._s.get(f"{self.url}/stop", timeout=config.HTTP_TIMEOUT_S).ok
-        except requests.RequestException:
+        except Exception:
             return False
 
     def status(self) -> dict | None:
@@ -111,7 +111,12 @@ class CarClient:
             if cmd.drive and len(self._times) >= config.MAX_REQ_PER_S:
                 continue  # Oran sınırı; DUR hiç beklemez
             self._times.append(now)
-            if self._send(cmd):
+            try:
+                ok = self._send(cmd)
+            except Exception:
+                ok = False
+                self._fails += 1
+            if ok:
                 self._sent = cmd
             last = now
 
@@ -160,7 +165,7 @@ class SerialCarClient(CarClient):
             ser.port, ser.baudrate, ser.timeout, ser.write_timeout = self.port, 115200, 0.05, 0.5
             ser.dtr = ser.rts = False   # Kartı reset/boot moduna sokmasın
             ser.open()
-        except (OSError, serial.SerialException):
+        except Exception:
             return None
         self._ser = ser
         end = time.monotonic() + boot_timeout
@@ -171,7 +176,6 @@ class SerialCarClient(CarClient):
         return None
 
     def _ask(self, line: str, timeout: float, want: str = "@") -> str | None:
-        import serial
         if self._ser is None:
             return None
         with self._io:
@@ -183,7 +187,7 @@ class SerialCarClient(CarClient):
                     got = self._ser.readline().decode(errors="replace").strip()
                     if got.startswith(want):
                         return got
-            except (OSError, serial.SerialException):
+            except Exception:   # Kablo çekilince termios.error / SerialException / OSError çıkar
                 return None
         return None
 

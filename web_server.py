@@ -152,8 +152,23 @@ class Pilot:
 
     # ---------- kontrol ----------
     def start(self) -> None:
-        threading.Thread(target=self._loop, name="pilot", daemon=True).start()
+        threading.Thread(target=self._loop_forever, name="pilot", daemon=True).start()
         threading.Thread(target=self._car_watch, name="car_watch", daemon=True).start()
+
+    def _loop_forever(self) -> None:
+        """Kamera/model döngüsü beklenmeyen bir hatayla ölürse güvenle durdurup yeniden başlatır."""
+        while not self._quit.is_set():
+            try:
+                self._loop()
+                return
+            except Exception as e:   # noqa: BLE001
+                print(f"pilot hatası (yeniden başlatılıyor): {e!r}", flush=True)
+                self.set_armed(False)
+                car = self.car
+                if car:
+                    car.stop_now()
+                self._set(phase="yeniden başlıyor", camera_ok=False)
+                self._quit.wait(2)
 
     def set_armed(self, on: bool) -> None:
         self.armed = on
@@ -174,6 +189,22 @@ class Pilot:
 
     # ---------- araç ----------
     def _car_watch(self) -> None:
+        """Beklenmeyen bir hata arama döngüsünü öldürmesin: kısa bekleyip yeniden dener."""
+        while not self._quit.is_set():
+            try:
+                self._car_watch_inner()
+            except Exception as e:   # noqa: BLE001
+                print(f"car_watch hatası (yeniden denenecek): {e!r}", flush=True)
+                car, self.car = self.car, None
+                if car:
+                    try:
+                        car.close()
+                    except Exception:   # noqa: BLE001
+                        pass
+                self._set(car_url=None, car_link=None, link_ok=False)
+                self._quit.wait(2)
+
+    def _car_watch_inner(self) -> None:
         """Araç yoksa arar: önce USB kablosu, sonra WiFi. Bağlantı 5 sn koparsa (kablo çekildi,
         araç yeniden başlayıp IP değiştirdi) yeniden arar; kablo çekilince WiFi'a geçer."""
         lost_since = None
