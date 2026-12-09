@@ -104,10 +104,25 @@ def render_frame(img, hand, connections):
     return out
 
 
+def builtin_camera_index() -> int | None:
+    """macOS: iPhone (Continuity Camera) yakındayken 0 numaralı kamera telefon olabilir.
+    Bilgisayarın yerleşik kamerasının OpenCV sırasını bulur; bulunamazsa None."""
+    try:
+        import AVFoundation as AV
+    except ImportError:
+        return None
+    devs = list(AV.AVCaptureDevice.devicesWithMediaType_(AV.AVMediaTypeVideo)) + \
+        list(AV.AVCaptureDevice.devicesWithMediaType_(AV.AVMediaTypeMuxed))
+    for i, d in enumerate(devs):
+        if str(d.deviceType()) == "AVCaptureDeviceTypeBuiltInWideAngleCamera":
+            return i
+    return None
+
+
 class Pilot:
     """Kamera + model döngüsü sunucu açıkken hep çalışır. Araç ayrı bir thread'de aranır."""
 
-    def __init__(self, models: list[str], camera: int, url: str | None) -> None:
+    def __init__(self, models: list[str], camera: int | None, url: str | None) -> None:
         self.model_names = models
         self.camera = camera
         self.fixed_url = url
@@ -191,7 +206,8 @@ class Pilot:
 
     # ---------- kamera + model ----------
     def _open_camera(self):
-        cap = cv2.VideoCapture(self.camera)
+        idx = self.camera if self.camera is not None else (builtin_camera_index() or 0)
+        cap = cv2.VideoCapture(idx)
         if not cap.isOpened():
             cap.release()
             return None
@@ -367,7 +383,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="HandPilot-Car web köprüsü")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=4173)
-    ap.add_argument("--camera", type=int, default=config.CAMERA_INDEX)
+    ap.add_argument("--camera", type=int, default=None,
+                    help="Kamera sırası. Verilmezse bilgisayarın yerleşik kamerası (iPhone değil) seçilir")
     ap.add_argument("--models", default=",".join(DEFAULT_MODELS), help=argparse.SUPPRESS)
     ap.add_argument("--url", default=None, help="araç adresi; boşsa otomatik bulunur")
     args = ap.parse_args()
