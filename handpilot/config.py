@@ -38,7 +38,7 @@ UNKNOWN_STOP_S = 1.0
 # ---------- Hız ----------
 SPEED_NORMAL = 180
 SPEED_REVERSE = 150              # Geri yavaş: arkası görünmüyor
-PIVOT_WHEN_STOPPED = False       # True: duruyorken 👈/👉 = yerinde dönüş (tutulduğu sürece)
+PIVOT_WHEN_STOPPED = True        # Duruyorken sol/sağ = yerinde dönüş (hareket tutulduğu sürece)
 SPEED_PIVOT = 150
 
 # ---------- Ağ ----------

@@ -84,10 +84,17 @@ def test_reverse_stops_when_hand_lost():
     assert not cmd.drive and cmd.reason == "hand_lost"
 
 
-def test_turn_while_stopped_does_nothing():
+def test_turn_while_stopped_does_nothing_when_pivot_off(monkeypatch):
+    monkeypatch.setattr(config, "PIVOT_WHEN_STOPPED", False)
     c = Controller()
     cmd, _ = feed(c, ["sol"] * 20)
     assert not cmd.drive
+
+
+def test_turn_while_stopped_pivots_by_default():
+    c = Controller()
+    cmd, _ = feed(c, ["sol"] * config.FRAMES_PIVOT)
+    assert cmd.drive and cmd.d == 0 and cmd.turn == "L"
 
 
 def test_turn_while_driving_and_back_to_straight():
