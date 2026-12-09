@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import os
 import socket
 import threading
 import time
@@ -154,6 +155,23 @@ class Pilot:
     def start(self) -> None:
         threading.Thread(target=self._loop_forever, name="pilot", daemon=True).start()
         threading.Thread(target=self._car_watch, name="car_watch", daemon=True).start()
+        threading.Thread(target=self._frame_watchdog, name="watchdog", daemon=True).start()
+
+    def _frame_watchdog(self, limit: float = 30.0) -> None:
+        """Kamera çağrısı donarsa (macOS'ta kamera açılırken takılabiliyor) thread içinden kurtarılamaz:
+        araç durdurulur ve süreç kapanır; tools/web_baslat.sh onu birkaç saniyede yeniden başlatır."""
+        last_id, last_t = -1, time.monotonic()
+        while not self._quit.wait(2):
+            with self._frame_cv:
+                fid = self._frame_id
+            if fid != last_id:
+                last_id, last_t = fid, time.monotonic()
+            elif time.monotonic() - last_t > limit:
+                print(f"Kare gelmiyor ({limit:.0f} sn): sunucu yeniden başlatılıyor", flush=True)
+                try:
+                    self.emergency_stop()
+                finally:
+                    os._exit(3)
 
     def _loop_forever(self) -> None:
         """Kamera/model döngüsü beklenmeyen bir hatayla ölürse güvenle durdurup yeniden başlatır."""
