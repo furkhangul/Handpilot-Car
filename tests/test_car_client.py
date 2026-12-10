@@ -59,3 +59,33 @@ def test_link_lost_when_car_absent():
     time.sleep(1.5)
     assert not c.link_ok
     c._stop.set()
+
+
+def test_serial_unplug_does_not_kill_client():
+    """USB kablosu çekilince seri port termios.error verir: istemci ölmemeli, bağlantı düşmeli."""
+    import termios
+
+    from handpilot.car_client import SerialCarClient
+    from handpilot.controller import DriveCommand
+
+    class DeadPort:
+        def reset_input_buffer(self):
+            raise termios.error(6, "Device not configured")
+
+        def write(self, _):
+            raise termios.error(6, "Device not configured")
+
+        def close(self):
+            pass
+
+    c = SerialCarClient("/dev/cu.fake")
+    c._ser = DeadPort()
+    c.start()
+    c.set_latest(DriveCommand(1, 180, "N", "test"))
+    deadline = time.time() + 5
+    while c.link_ok and time.time() < deadline:
+        time.sleep(0.05)
+    assert not c.link_ok          # Bağlantı düştü
+    assert c._thread.is_alive()   # İstemci kolu ölmedi
+    assert c.stop_now() is False  # DUR hata fırlatmaz
+    c.close()

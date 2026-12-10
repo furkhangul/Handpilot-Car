@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import os
 import socket
 import threading
 import time
@@ -32,7 +33,7 @@ import numpy as np
 import requests
 
 from handpilot import config
-from handpilot.car_client import CarClient, find_car_url
+from handpilot.car_client import CarClient, SerialCarClient, find_car_url, find_serial_port
 from handpilot.controller import Controller, DriveCommand
 
 WEB_DIR = config.ROOT / "web-arayuzu"
@@ -104,10 +105,25 @@ def render_frame(img, hand, connections):
     return out
 
 
+def builtin_camera_index() -> int | None:
+    """macOS: iPhone (Continuity Camera) yakındayken 0 numaralı kamera telefon olabilir.
+    Bilgisayarın yerleşik kamerasının OpenCV sırasını bulur; bulunamazsa None."""
+    try:
+        import AVFoundation as AV
+    except ImportError:
+        return None
+    devs = list(AV.AVCaptureDevice.devicesWithMediaType_(AV.AVMediaTypeVideo)) + \
+        list(AV.AVCaptureDevice.devicesWithMediaType_(AV.AVMediaTypeMuxed))
+    for i, d in enumerate(devs):
+        if str(d.deviceType()) == "AVCaptureDeviceTypeBuiltInWideAngleCamera":
+            return i
+    return None
+
+
 class Pilot:
     """Kamera + model döngüsü sunucu açıkken hep çalışır. Araç ayrı bir thread'de aranır."""
 
-    def __init__(self, models: list[str], camera: int, url: str | None) -> None:
+    def __init__(self, models: list[str], camera: int | None, url: str | None) -> None:
         self.model_names = models
         self.camera = camera
         self.fixed_url = url
@@ -121,7 +137,7 @@ class Pilot:
         self.armed = False             # Araca sürüş komutu gönderilsin mi
         self.state: dict = {
             "phase": "başlatılıyor", "camera_ok": False, "armed": False,
-            "car_url": None, "car_search": True, "link_ok": False, "ping_ms": None,
+            "car_url": None, "car_link": None, "car_search": True, "link_ok": False, "ping_ms": None,
             "fps": 0.0, "hand": 0, "label": "yok", "confidence": 0.0, "probs": {},
             "cmd": {"d": 0, "speed": 0, "turn": "N", "mode": "DURUYOR", "reason": "init"},
         }
@@ -137,8 +153,40 @@ class Pilot:
 
     # ---------- kontrol ----------
     def start(self) -> None:
-        threading.Thread(target=self._loop, name="pilot", daemon=True).start()
+        threading.Thread(target=self._loop_forever, name="pilot", daemon=True).start()
         threading.Thread(target=self._car_watch, name="car_watch", daemon=True).start()
+        threading.Thread(target=self._frame_watchdog, name="watchdog", daemon=True).start()
+
+    def _frame_watchdog(self, limit: float = 30.0) -> None:
+        """Kamera çağrısı donarsa (macOS'ta kamera açılırken takılabiliyor) thread içinden kurtarılamaz:
+        araç durdurulur ve süreç kapanır; tools/web_baslat.sh onu birkaç saniyede yeniden başlatır."""
+        last_id, last_t = -1, time.monotonic()
+        while not self._quit.wait(2):
+            with self._frame_cv:
+                fid = self._frame_id
+            if fid != last_id:
+                last_id, last_t = fid, time.monotonic()
+            elif time.monotonic() - last_t > limit:
+                print(f"Kare gelmiyor ({limit:.0f} sn): sunucu yeniden başlatılıyor", flush=True)
+                try:
+                    self.emergency_stop()
+                finally:
+                    os._exit(3)
+
+    def _loop_forever(self) -> None:
+        """Kamera/model döngüsü beklenmeyen bir hatayla ölürse güvenle durdurup yeniden başlatır."""
+        while not self._quit.is_set():
+            try:
+                self._loop()
+                return
+            except Exception as e:   # noqa: BLE001
+                print(f"pilot hatası (yeniden başlatılıyor): {e!r}", flush=True)
+                self.set_armed(False)
+                car = self.car
+                if car:
+                    car.stop_now()
+                self._set(phase="yeniden başlıyor", camera_ok=False)
+                self._quit.wait(2)
 
     def set_armed(self, on: bool) -> None:
         self.armed = on
@@ -149,10 +197,7 @@ class Pilot:
         car = self.car
         if car:
             car.set_latest(DriveCommand(0, 0, "N", "estop"))
-            try:
-                requests.get(f"{car.url}/stop", timeout=0.5)
-            except requests.RequestException:
-                pass  # ESP32 watchdog'u 1 sn içinde yine durdurur
+            car.stop_now()   # Olmazsa ESP32 watchdog'u 1 sn içinde yine durdurur
 
     def shutdown(self) -> None:
         self.emergency_stop()
@@ -162,18 +207,41 @@ class Pilot:
 
     # ---------- araç ----------
     def _car_watch(self) -> None:
-        """Araç yoksa arar; bağlantı 5 sn koparsa (araç yeniden başlayıp IP değiştirdiyse) yeniden arar."""
+        """Beklenmeyen bir hata arama döngüsünü öldürmesin: kısa bekleyip yeniden dener."""
+        while not self._quit.is_set():
+            try:
+                self._car_watch_inner()
+            except Exception as e:   # noqa: BLE001
+                print(f"car_watch hatası (yeniden denenecek): {e!r}", flush=True)
+                car, self.car = self.car, None
+                if car:
+                    try:
+                        car.close()
+                    except Exception:   # noqa: BLE001
+                        pass
+                self._set(car_url=None, car_link=None, link_ok=False)
+                self._quit.wait(2)
+
+    def _car_watch_inner(self) -> None:
+        """Araç yoksa arar: önce USB kablosu, sonra WiFi. Bağlantı 5 sn koparsa (kablo çekildi,
+        araç yeniden başlayıp IP değiştirdi) yeniden arar; kablo çekilince WiFi'a geçer."""
         lost_since = None
         while not self._quit.is_set():
             car = self.car
             if car is None:
                 self._set(car_search=True, link_ok=False, ping_ms=None)
-                url = self.fixed_url if self.fixed_url and _is_car(self.fixed_url) else (
-                    None if self.fixed_url else discover_car())
-                if url:
+                new: CarClient | None = None
+                port = None if self.fixed_url else find_serial_port()
+                if port:
+                    new = SerialCarClient(port).open()   # Kart açılışı ~25 sn sürebilir
+                if new is None:
+                    url = self.fixed_url if self.fixed_url and _is_car(self.fixed_url) else (
+                        None if self.fixed_url else discover_car())
+                    new = CarClient(url) if url else None
+                if new:
                     self.set_armed(False)   # Simülasyonda sürerken araç bağlanırsa birden kalkmasın
-                    self.car = CarClient(url).start()
-                    self._set(car_url=url, car_search=False)
+                    self.car = new.start()
+                    self._set(car_url=new.url, car_search=False, car_link="usb" if new.url.startswith("usb:") else "wifi")
                     lost_since = None
                 else:
                     self._quit.wait(3)
@@ -182,12 +250,13 @@ class Pilot:
             if lost_since and time.monotonic() - lost_since > 5:
                 self.car = None
                 car.close()
-                self._set(car_url=None)
+                self._set(car_url=None, car_link=None)
             self._quit.wait(1)
 
     # ---------- kamera + model ----------
     def _open_camera(self):
-        cap = cv2.VideoCapture(self.camera)
+        idx = self.camera if self.camera is not None else (builtin_camera_index() or 0)
+        cap = cv2.VideoCapture(idx)
         if not cap.isOpened():
             cap.release()
             return None
@@ -321,13 +390,9 @@ def make_handler(pilot: Pilot):
             if path == "/api/state":
                 return self._json(pilot.snapshot())
             if path == "/api/car/status":
-                url = pilot.snapshot().get("car_url")
-                if not url:
-                    return self._json({"ok": False})
-                try:
-                    return self._json({"ok": True, **requests.get(f"{url}/status", timeout=1).json()})
-                except (requests.RequestException, ValueError):
-                    return self._json({"ok": False})
+                car = pilot.car
+                st = car.status() if car else None
+                return self._json({"ok": True, **st} if st else {"ok": False})
             if path == "/api/stream":
                 return self._stream()
             return super().do_GET()
@@ -367,7 +432,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="HandPilot-Car web köprüsü")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=4173)
-    ap.add_argument("--camera", type=int, default=config.CAMERA_INDEX)
+    ap.add_argument("--camera", type=int, default=None,
+                    help="Kamera sırası. Verilmezse bilgisayarın yerleşik kamerası (iPhone değil) seçilir")
     ap.add_argument("--models", default=",".join(DEFAULT_MODELS), help=argparse.SUPPRESS)
     ap.add_argument("--url", default=None, help="araç adresi; boşsa otomatik bulunur")
     args = ap.parse_args()

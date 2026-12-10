@@ -6,3 +6,4 @@ pillow>=10
 ai-edge-litert>=1.2
 requests>=2.31
 pytest>=8
+pyobjc-framework-AVFoundation>=10; sys_platform == "darwin"   # Yerleşik kamerayı iPhone kamerasından ayırmak için

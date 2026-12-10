@@ -70,9 +70,10 @@ def test_thumb_up_is_nothing():
     assert ensemble(SOL, SOL, SAG, SAG).classify(hand(FIST_THUMB_OUT, UP), 0).label == "diger"
 
 
-def test_gas_needs_thumb_closed_and_three_votes():
+def test_gas_needs_thumb_closed_and_two_votes():
     assert ensemble(GAZ, GAZ, GAZ, SOL).classify(hand(FIST_THUMB_OVER, UP), 0).label == "gaz"
-    assert ensemble(GAZ, GAZ, SOL, SOL).classify(hand(FIST_THUMB_OVER, UP), 0).label != "gaz"
+    assert ensemble(GAZ, GAZ, SOL, SOL).classify(hand(FIST_THUMB_OVER, UP), 0).label == "gaz"
+    assert ensemble(GAZ, SOL, SOL, SOL).classify(hand(FIST_THUMB_OVER, UP), 0).label != "gaz"
     # Başparmak dışarıdaysa gaz değil (yön ile karışmasın)
     assert ensemble(GAZ, GAZ, GAZ, GAZ).classify(hand(FIST_THUMB_OUT, LEFT), 0).label != "gaz"
 

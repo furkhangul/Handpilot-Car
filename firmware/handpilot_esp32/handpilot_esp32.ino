@@ -2,7 +2,7 @@
 //
 // Açılışta motorlar KAPALI, sonra WiFi: önce ev ağı (wifi_secrets.h, http://handpilot.local),
 // bulunamazsa kendi erişim noktası açılır (HandPilot-Car, 192.168.4.1).
-//   GET /                          -> "HandPilot-Car OK"
+//   GET /                          -> web arayüzü (LittleFS'te varsa; tools/esp32_site_yukle.sh), yoksa "HandPilot-Car OK"
 //   GET /kumanda                   -> telefondan basılı tutmalı test kumandası (laptopsuz)
 //   GET /cmd?d=1&s=180&t=N&seq=1   -> sür
 //        d:  1 ileri · -1 geri · 0 ilerleme yok (s > 0 ve t = L/R ise YERİNDE dönüş)
@@ -14,6 +14,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
+#include <LittleFS.h>
 #include "config.h"
 #if __has_include("wifi_secrets.h")
 #include "wifi_secrets.h"
@@ -205,6 +206,34 @@ bool joinHomeWifi() {
   return true;
 }
 
+// ---------- Web arayüzü (LittleFS) ----------
+const char* contentType(const String& p) {
+  if (p.endsWith(".html")) return "text/html; charset=utf-8";
+  if (p.endsWith(".css"))  return "text/css; charset=utf-8";
+  if (p.endsWith(".js"))   return "application/javascript; charset=utf-8";
+  if (p.endsWith(".svg"))  return "image/svg+xml";
+  if (p.endsWith(".png"))  return "image/png";
+  if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+  if (p.endsWith(".webp")) return "image/webp";
+  if (p.endsWith(".ico"))  return "image/x-icon";
+  if (p.endsWith(".json")) return "application/json";
+  if (p.endsWith(".woff2")) return "font/woff2";
+  return "application/octet-stream";
+}
+
+// Dosya varsa gönderir. Sürüş sırasında büyük dosya göndermek /cmd'yi geciktirmesin diye araç giderken sunmaz.
+bool serveFile(String path) {
+  if (moving) return false;
+  if (path.endsWith("/")) path += "index.html";
+  if (!LittleFS.exists(path)) return false;
+  File f = LittleFS.open(path, "r");
+  if (!f) return false;
+  server.sendHeader("Cache-Control", "no-cache");
+  server.streamFile(f, contentType(path));
+  f.close();
+  return true;
+}
+
 void setup() {
   // 1) Önce motorlar kesin kapalı (WiFi'dan ÖNCE)
   pinMode(PIN_STBY, OUTPUT); digitalWrite(PIN_STBY, LOW);
@@ -230,49 +259,113 @@ void setup() {
     WiFi.softAP(AP_SSID, AP_PASSWORD, 1, 0, 1);  // kanal 1, gizli değil, en fazla 1 istemci
     Serial.printf("AP started %s  SSID=%s\n", WiFi.softAPIP().toString().c_str(), AP_SSID);
     if (String(HOME_SSID).length()) {
-      WiFi.setAutoReconnect(true);
-      WiFi.begin(HOME_SSID, HOME_PASSWORD);
-      Serial.println("Ev agi / hotspot arka planda deneniyor");
+      WiFi.setAutoReconnect(false);   // Sürekli bağlanma denemesi AP yayınını bozar; retryHome() arada bir tarar
+      Serial.println("Ev agi / hotspot arka planda deneniyor (30 sn'de bir kisa tarama)");
     }
   }
   WiFi.setSleep(false);                          // Gecikmeyi düşürür
   if (MDNS.begin(MDNS_NAME)) MDNS.addService("http", "tcp", 80);
 
-  server.on("/", []() { server.send(200, "text/plain", "HandPilot-Car OK"); });
+  // Web arayüzü kartın dosya sisteminden sunulur (web-arayuzu/ -> LittleFS). Yoksa eski kısa cevap.
+  bool fs = LittleFS.begin(false);
+  Serial.printf("LittleFS %s\n", fs ? (LittleFS.exists("/index.html") ? "hazir (web arayuzu var)" : "bos") : "yok");
+  server.on("/", []() {
+    if (!serveFile("/index.html")) server.send(200, "text/plain", "HandPilot-Car OK");
+  });
   server.on("/kumanda", []() { server.send_P(200, "text/html", KUMANDA_HTML); });
   server.on("/cmd", handleCmd);
   server.on("/stop", handleStop);
   server.on("/status", handleStatus);
-  server.onNotFound([]() { server.send(404, "text/plain", "yok"); });
+  server.onNotFound([]() {
+    if (!serveFile(server.uri())) server.send(404, "text/plain", "yok");
+  });
   server.begin();
 }
 
-// AP modundayken ev ağına / hotspot'a geç bağlanmayı dener (araç dururken, 15 sn'de bir)
+unsigned long lastSerialMs = 0;   // Son USB komutu: kablo varken WiFi taraması yapılmaz
+
+// AP modundayken ev ağına / hotspot'a geç bağlanmayı dener.
+// ESP32'nin tek telsizi var: sürekli bağlanma denemesi kendi ağının (HandPilot-Car) yayınını bozar ve
+// telefonlar ağı göremez. Bu yüzden 30 sn'de bir kısa tarama yapılır, ağ görünürse ancak o zaman bağlanılır.
 void retryHome() {
   static unsigned long last = 0;
-  static bool wasUp = false;
+  static bool wasUp = false, trying = false;
+  static unsigned long tryStart = 0;
   if (!(WiFi.getMode() & WIFI_MODE_STA) || !(WiFi.getMode() & WIFI_MODE_AP)) return;
   bool up = WiFi.status() == WL_CONNECTED;
   if (up && !wasUp) {
+    trying = false;
     Serial.printf("HOME connected %s  SSID=%s  http://%s.local\n",
                   WiFi.localIP().toString().c_str(), WiFi.SSID().c_str(), MDNS_NAME);
     MDNS.end();
     if (MDNS.begin(MDNS_NAME)) MDNS.addService("http", "tcp", 80);
   }
+  if (!up && wasUp) { Serial.println("Ev agi koptu"); last = millis(); }
   wasUp = up;
-  // Laptop aracın kendi ağına bağlandıysa aramayı bırak: STA taraması AP bağlantısını kısa kısa koparır
-  if (!up && WiFi.softAPgetStationNum() > 0) {
-    if (WiFi.getAutoReconnect()) { WiFi.setAutoReconnect(false); WiFi.disconnect(false, false); }
+  if (up) return;
+  if (lastSerialMs && millis() - lastSerialMs < 20000) return;   // Kablo bağlı ve kullanılıyor: tarama yok
+  if (trying) {                                   // Bağlanma denemesi en fazla HOME_TIMEOUT_MS sürer
+    if (millis() - tryStart < HOME_TIMEOUT_MS) return;
+    trying = false;
+    WiFi.disconnect(false, false);
+    Serial.println("Ev agina baglanilamadi (sifre?)");
+    last = millis();
     return;
   }
-  if (!WiFi.getAutoReconnect()) WiFi.setAutoReconnect(true);
-  if (up || moving || millis() - last < 15000) return;
+  // Kendi ağına biri bağlıysa ya da araç gidiyorsa tarama yok (bağlantı ve sürüş aksamasın)
+  if (WiFi.softAPgetStationNum() > 0 || moving || millis() - last < 30000) return;
   last = millis();
-  WiFi.begin(HOME_SSID, HOME_PASSWORD);
+  int n = WiFi.scanNetworks(false, false, false, 120);   // Kanal başına 120 ms: kısa tarama
+  String found;
+  for (int i = 0; i < n && found.length() == 0; i++)
+    if (ssidKey(WiFi.SSID(i)) == ssidKey(HOME_SSID)) found = WiFi.SSID(i);
+  WiFi.scanDelete();
+  if (found.length() == 0) return;
+  Serial.printf("Ev agi gorundu (%s), baglaniliyor\n", found.c_str());
+  WiFi.begin(found.c_str(), HOME_PASSWORD);
+  trying = true;
+  tryStart = millis();
+}
+
+// ---------- USB seri komutlar (laptop kabloyla bağlıyken WiFi gerekmez) ----------
+//   P                 -> @HANDPILOT <vbat> <moving>   (yoklama / bulma)
+//   C <d> <s> <t> <seq> -> @OK <seq>  ya da  @ERR <neden>   (aynı kurallar: /cmd)
+//   S                 -> @OK 0   (anında dur)
+// Cevaplar '@' ile başlar; diğer seri satırlar günlüktür.
+void handleSerial() {
+  static String line;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') { if (line.length() < 64) line += c; continue; }
+    String cmd = line; line = "";
+    cmd.trim();
+    if (cmd == "P" || cmd == "S" || cmd.startsWith("C ")) lastSerialMs = millis();
+    if (cmd == "P") {
+      Serial.printf("@HANDPILOT %.2f %d\n", readVbat(), moving ? 1 : 0);
+    } else if (cmd == "S") {
+      stopMotors();
+      lastCmdMs = millis();
+      Serial.println("@OK 0");
+    } else if (cmd.startsWith("C ")) {
+      int d, sp; char t; long seq;
+      if (sscanf(cmd.c_str(), "C %d %d %c %ld", &d, &sp, &t, &seq) != 4 ||
+          d < -1 || d > 1 || sp < 0 || sp > 255 || !(t == 'N' || t == 'L' || t == 'R')) {
+        Serial.println("@ERR gecersiz"); continue;
+      }
+      if (seq == 1) lastSeq = 0;   // İstemci yeniden başladı
+      if (seq <= lastSeq) { Serial.printf("@ERR eski %ld\n", lastSeq); continue; }
+      lastSeq = seq;
+      lastCmdMs = millis();
+      drive(d, sp, t);
+      Serial.printf("@OK %ld\n", seq);
+    }
+  }
 }
 
 void loop() {
   server.handleClient();
+  handleSerial();
   retryHome();
   if (moving && millis() - lastCmdMs > WATCHDOG_MS) {
     Serial.println("WATCHDOG: 1 sn komut yok");

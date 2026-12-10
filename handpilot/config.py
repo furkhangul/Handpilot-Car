@@ -23,8 +23,8 @@ MODEL_WEIGHTS = {"sinem": 1.0, "reyyan": 1.0, "sibel": 1.0, "hazal": 0.5}
 
 # ---------- Karar (ensemble) ----------
 # Modellerin "fren" sınıfı açık avuçtur; sürüşte açık avuç GERİ demektir (hareket seti v2, web arayüzü).
-CONF_GAZ, CONF_TURN, CONF_GERI = 0.85, 0.75, 0.60   # Ağırlıklı ortalama olasılık
-VOTES_GAZ, VOTES_TURN, VOTES_GERI = 3, 3, 2         # Bu sınıfı ilk sıraya koyan model sayısı
+CONF_GAZ, CONF_TURN, CONF_GERI = 0.70, 0.65, 0.60   # Ağırlıklı ortalama olasılık
+VOTES_GAZ, VOTES_TURN, VOTES_GERI = 2, 2, 2         # Bu sınıfı ilk sıraya koyan model sayısı
 EXT_RATIO = 1.15                 # Parmak / başparmak açık eşiği (README §10.3; veriyle ayarlanır)
 TURN_MAX_ANGLE_DEG = 35          # Yön için başparmağın (2 -> 4) yataydan en fazla sapması
 
@@ -38,7 +38,7 @@ UNKNOWN_STOP_S = 1.0
 # ---------- Hız ----------
 SPEED_NORMAL = 180
 SPEED_REVERSE = 150              # Geri yavaş: arkası görünmüyor
-PIVOT_WHEN_STOPPED = False       # True: duruyorken 👈/👉 = yerinde dönüş (tutulduğu sürece)
+PIVOT_WHEN_STOPPED = True        # Duruyorken sol/sağ = yerinde dönüş (hareket tutulduğu sürece)
 SPEED_PIVOT = 150
 
 # ---------- Ağ ----------
