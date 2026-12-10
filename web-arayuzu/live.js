@@ -7,6 +7,8 @@
   const el = {
     stream: $('live-stream'), empty: $('live-empty'), emptyTitle: $('live-empty-title'), emptyText: $('live-empty-text'),
     guess: $('live-guess'), guessLabel: $('live-guess-label'), guessPct: $('live-guess-pct'), mode: $('live-mode'), link: $('live-link'), probs: $('live-probs'),
+    speed: $('live-speed'), speedVal: $('live-speed-val'), speedDown: $('live-speed-down'), speedUp: $('live-speed-up'),
+    servo: $('live-servo'), servoVal: $('live-servo-val'), servoLeft: $('live-servo-left'), servoRight: $('live-servo-right'), center: $('live-center'),
     drive: $('live-drive'), stop: $('live-stop')
   };
 
@@ -18,6 +20,8 @@
   let api = null;
   let streaming = false;
   let armed = false;
+  let speedDirtyUntil = 0;
+  let servoDirtyUntil = 0;
 
   const post = (path, body = {}) => fetch(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
@@ -71,6 +75,16 @@
     el.drive.disabled = false;
     el.drive.textContent = s.armed ? 'Sürüş açık' : 'Sürüşü başlat';
     el.drive.classList.toggle('is-on', s.armed);
+
+    const now = Date.now();
+    if (el.speed && s.speed != null && now > speedDirtyUntil) {
+      el.speed.value = String(s.speed);
+      el.speedVal.textContent = `${s.speed} / 255`;
+    }
+    if (el.servo && s.servo_center != null && now > servoDirtyUntil) {
+      el.servo.value = String(s.servo_center);
+      el.servoVal.textContent = `${s.servo_center}°`;
+    }
   }
 
   function offline() {
@@ -100,6 +114,28 @@
   el.drive.addEventListener('click', (e) => { e.currentTarget.blur(); post('/api/drive', { on: !armed }); });
   el.stop.addEventListener('click', stop);
   el.stream.addEventListener('error', () => { streaming = false; });
+
+  function updateSpeed(val) {
+    const clamped = Math.max(120, Math.min(255, Number(val)));
+    speedDirtyUntil = Date.now() + 700;
+    el.speed.value = String(clamped);
+    el.speedVal.textContent = `${clamped} / 255`;
+    post('/api/speed', { speed: clamped });
+  }
+  function updateServo(val) {
+    const clamped = Math.max(60, Math.min(120, Number(val)));
+    servoDirtyUntil = Date.now() + 700;
+    el.servo.value = String(clamped);
+    el.servoVal.textContent = `${clamped}°`;
+    post('/api/servo', { center: clamped });
+  }
+  el.speed?.addEventListener('input', (e) => updateSpeed(e.target.value));
+  el.speedDown?.addEventListener('click', () => updateSpeed(Number(el.speed.value) - 10));
+  el.speedUp?.addEventListener('click', () => updateSpeed(Number(el.speed.value) + 10));
+  el.servo?.addEventListener('input', (e) => updateServo(e.target.value));
+  el.servoLeft?.addEventListener('click', () => updateServo(Number(el.servo.value) - 2));
+  el.servoRight?.addEventListener('click', () => updateServo(Number(el.servo.value) + 2));
+  el.center?.addEventListener('click', () => post('/api/center'));
 
   document.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || !armed) return;

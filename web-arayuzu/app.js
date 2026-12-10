@@ -27,6 +27,7 @@ function setGesture(gesture) {
 
   if (gesture === 'gas') driveDirection = 'forward';
   if (gesture === 'reverse') driveDirection = 'reverse';
+  if ((gesture === 'left' || gesture === 'right') && driveDirection === 'idle') driveDirection = 'forward';
 
   const handMap = document.querySelector('.hand-map');
   if (handMap) {

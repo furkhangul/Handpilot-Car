@@ -108,18 +108,24 @@ class GestureEnsemble:
             return GestureResult(True, "geri", p["fren"], True, t, tuple(avg.tolist()), votes, "açık avuç")
 
         opened = fingers_open(hand.lm, config.EXT_RATIO)
-        fist = sum(opened.values()) == 0                      # 4 parmak kapalı
         thumb = thumb_open(hand.lm, config.EXT_RATIO)
+        turn_thumb = thumb_open(hand.lm, config.THUMB_TURN_RATIO)
         angle, dx, _ = thumb_direction(hand.lm, hand.rgb.shape[1] / hand.rgb.shape[0])
+
+        # Sol / sağ: çoğunluk (VOTES_TURN) + yatay başparmak yönü doğrulaması
+        turn_cls = "sol" if (count["sol"], p["sol"]) >= (count["sag"], p["sag"]) else "sag"
+        if best in ("sol", "sag") or count[turn_cls] >= config.VOTES_TURN:
+            side_ok = (dx < 0) if turn_cls == "sol" else (dx > 0)
+            turn_rule = sum(opened.values()) <= 1 and turn_thumb and angle <= config.TURN_MAX_ANGLE_DEG and side_ok
+            if voters_conf(turn_cls) >= config.CONF_TURN and count[turn_cls] >= config.VOTES_TURN and turn_rule:
+                return result(turn_cls, True)
+            if best in ("sol", "sag"):
+                return result("diger", turn_rule, f"{turn_cls} onaylanmadı")
+
         if best == "gaz":
             rule = sum(opened.values()) <= 1 and not thumb
-            if voters_conf("gaz") >= config.CONF_GAZ and count["gaz"] >= config.VOTES_GAZ and rule:
+            need_gaz = min(config.VOTES_GAZ, max(2, (len(self.models) // 2) + 1))
+            if voters_conf("gaz") >= config.CONF_GAZ and count["gaz"] >= need_gaz and rule:
                 return result("gaz", True)
             return result("diger", rule, "gaz onaylanmadı")
-        if best in ("sol", "sag"):
-            side_ok = (dx < 0) if best == "sol" else (dx > 0)
-            rule = fist and thumb and angle <= config.TURN_MAX_ANGLE_DEG and side_ok
-            if voters_conf(best) >= config.CONF_TURN and count[best] >= config.VOTES_TURN and rule:
-                return result(best, True)
-            return result("diger", rule, f"{best} onaylanmadı")
         return result("diger", False, "düşük güven")

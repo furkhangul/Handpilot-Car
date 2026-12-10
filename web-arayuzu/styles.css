@@ -1174,3 +1174,16 @@ img, svg { display: block; max-width: 100%; }
 .live-guess[data-c="sol"], .live-guess[data-c="sag"] { border-color: var(--sky); background: rgba(116,216,255,.08); }
 .live-guess[data-c="sol"] strong, .live-guess[data-c="sag"] strong { color: var(--sky); }
 .live-guess[data-c="iki"] strong { font-size: clamp(2.4rem, 4.5vw, 3.6rem); color: rgba(255,255,255,.6); }
+
+/* Canlı motor hızı ve direksiyon orta ayarı */
+.live-tuning { display: grid; gap: .75rem; padding: .85rem 1rem; border: 1px solid rgba(255,255,255,.14); border-radius: .85rem; background: rgba(255,255,255,.035); }
+.live-slider { display: grid; gap: .4rem; }
+.live-slider__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .72rem; letter-spacing: .08em; color: rgba(255,255,255,.65); }
+.live-slider__head strong { font-size: .85rem; letter-spacing: 0; color: var(--acid); font-variant-numeric: tabular-nums; }
+.live-slider__meta { display: flex; align-items: center; gap: .45rem; }
+.live-slider__row { display: grid; grid-template-columns: 2rem 1fr 2rem; align-items: center; gap: .45rem; }
+.live-slider__row input[type="range"] { width: 100%; accent-color: var(--acid); cursor: pointer; }
+.live-step { height: 2rem; border: 1px solid rgba(255,255,255,.22); border-radius: .45rem; background: rgba(255,255,255,.06); color: white; font: inherit; font-size: 1rem; font-weight: 700; line-height: 1; cursor: pointer; }
+.live-step:hover { border-color: var(--acid); color: var(--acid); }
+.live-mini { padding: .2rem .55rem; border: 1px solid rgba(255,255,255,.24); border-radius: .4rem; background: transparent; color: rgba(255,255,255,.85); font: inherit; font-size: .7rem; font-weight: 700; letter-spacing: .03em; cursor: pointer; }
+.live-mini:hover { border-color: var(--acid); color: var(--acid); }

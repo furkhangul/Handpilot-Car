@@ -7,9 +7,9 @@
     <meta name="theme-color" content="#d9ff43" />
     <title>HandPilot Car — Kumanda Yok, Elin Direksiyon</title>
     <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=8" />
-    <link rel="stylesheet" href="./styles.css?v=30" />
+    <link rel="stylesheet" href="./styles.css?v=31" />
     <script src="./app.js?v=11" defer></script>
-    <script src="./live.js?v=7" defer></script>
+    <script src="./live.js?v=8" defer></script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main">İçeriğe geç</a>
@@ -295,6 +295,35 @@
               <small>TAHMİN</small>
               <strong id="live-guess-label">EL YOK</strong>
               <span id="live-guess-pct">&nbsp;</span>
+            </div>
+
+            <div class="live-tuning" aria-label="Hız ve direksiyon ayarı">
+              <div class="live-slider">
+                <div class="live-slider__head">
+                  <label for="live-speed">MOTOR HIZI</label>
+                  <strong id="live-speed-val">230 / 255</strong>
+                </div>
+                <div class="live-slider__row">
+                  <button class="live-step" id="live-speed-down" type="button" aria-label="Hızı azalt">−</button>
+                  <input id="live-speed" type="range" min="120" max="255" step="5" value="230" />
+                  <button class="live-step" id="live-speed-up" type="button" aria-label="Hızı artır">+</button>
+                </div>
+              </div>
+
+              <div class="live-slider">
+                <div class="live-slider__head">
+                  <label for="live-servo">DİREKSİYON ORTA</label>
+                  <div class="live-slider__meta">
+                    <strong id="live-servo-val">90°</strong>
+                    <button class="live-mini" id="live-center" type="button">Ortala</button>
+                  </div>
+                </div>
+                <div class="live-slider__row">
+                  <button class="live-step" id="live-servo-left" type="button" aria-label="Sola ince ayar">−</button>
+                  <input id="live-servo" type="range" min="60" max="120" step="1" value="90" />
+                  <button class="live-step" id="live-servo-right" type="button" aria-label="Sağa ince ayar">+</button>
+                </div>
+              </div>
             </div>
 
             <div class="live-actions">

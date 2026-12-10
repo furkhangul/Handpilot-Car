@@ -119,9 +119,12 @@ class Pilot:
         self._t0 = time.monotonic()
         self.car: CarClient | None = None
         self.armed = False             # Araca sürüş komutu gönderilsin mi
+        self.speed = config.SPEED_NORMAL
+        self.servo_center = 90
         self.state: dict = {
             "phase": "başlatılıyor", "camera_ok": False, "armed": False,
             "car_url": None, "car_search": True, "link_ok": False, "ping_ms": None,
+            "speed": self.speed, "servo_center": self.servo_center,
             "fps": 0.0, "hand": 0, "label": "yok", "confidence": 0.0, "probs": {},
             "cmd": {"d": 0, "speed": 0, "turn": "N", "mode": "DURUYOR", "reason": "init"},
         }
@@ -143,6 +146,32 @@ class Pilot:
     def set_armed(self, on: bool) -> None:
         self.armed = on
         self._set(armed=on)
+
+    def set_speed(self, speed: int) -> int:
+        val = max(config.SPEED_MIN, min(config.SPEED_MAX, int(speed)))
+        self.speed = val
+        self._set(speed=val)
+        return val
+
+    def set_servo_center(self, center: int) -> int:
+        val = max(60, min(120, int(center)))
+        self.servo_center = val
+        self._set(servo_center=val)
+        car = self.car
+        if car:
+            try:
+                requests.get(f"{car.url}/servo", params={"center": val}, timeout=0.6)
+            except requests.RequestException:
+                pass
+        return val
+
+    def center_steering(self) -> None:
+        car = self.car
+        if car:
+            try:
+                requests.get(f"{car.url}/center", timeout=0.6)
+            except requests.RequestException:
+                pass
 
     def emergency_stop(self) -> None:
         self.set_armed(False)
@@ -172,6 +201,15 @@ class Pilot:
                     None if self.fixed_url else discover_car())
                 if url:
                     self.set_armed(False)   # Simülasyonda sürerken araç bağlanırsa birden kalkmasın
+                    try:
+                        st = requests.get(f"{url}/status", timeout=0.8).json()
+                        if "servo_center" in st:
+                            sc = max(60, min(120, int(st["servo_center"])))
+                            self.servo_center = sc
+                            self._set(servo_center=sc)
+                        requests.get(f"{url}/center", timeout=0.6)
+                    except (requests.RequestException, ValueError):
+                        pass
                     self.car = CarClient(url).start()
                     self._set(car_url=url, car_search=False)
                     lost_since = None
@@ -239,6 +277,7 @@ class Pilot:
 
                 car = self.car
                 link_ok = bool(car and car.link_ok)
+                ctrl.set_speed(self.speed)
                 # Araç yokken sürüş ekranda simüle edilir; araç varken bağlantı koparsa durur
                 cmd = ctrl.update(res, (link_ok if car else True) and self.armed)
                 if car:
@@ -342,6 +381,21 @@ def make_handler(pilot: Pilot):
             if path == "/api/drive":
                 pilot.set_armed(bool(body.get("on")))
                 return self._json({"ok": True})
+            if path == "/api/speed":
+                try:
+                    val = pilot.set_speed(int(body.get("speed", config.SPEED_NORMAL)))
+                except (TypeError, ValueError):
+                    return self._json({"ok": False}, HTTPStatus.BAD_REQUEST)
+                return self._json({"ok": True, "speed": val})
+            if path == "/api/servo":
+                try:
+                    val = pilot.set_servo_center(int(body.get("center", 90)))
+                except (TypeError, ValueError):
+                    return self._json({"ok": False}, HTTPStatus.BAD_REQUEST)
+                return self._json({"ok": True, "servo_center": val})
+            if path == "/api/center":
+                pilot.center_steering()
+                return self._json({"ok": True, "servo_center": pilot.servo_center})
             if path == "/api/stop":
                 pilot.emergency_stop()
                 return self._json({"ok": True})

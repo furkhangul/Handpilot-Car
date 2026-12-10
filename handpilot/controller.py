@@ -60,6 +60,21 @@ class Controller:
         self._held = ""                      # Tutma modunda tutulması gereken etiket
         self._last_hand_t: float | None = None
         self._unknown_since: float | None = None
+        self._speed_override: int | None = None
+
+    def set_speed(self, speed: int) -> None:
+        """Arayüzden canlı motor hızı ayarı (SPEED_MIN..SPEED_MAX)."""
+        val = max(config.SPEED_MIN, min(config.SPEED_MAX, int(speed)))
+        self._speed_override = val
+        if self.driving and self.cmd.d != 0:
+            self.cmd = DriveCommand(self.cmd.d, self._speed_for(self.cmd.d), self.cmd.turn, self.cmd.reason)
+
+    def _speed_for(self, d: int) -> int:
+        if self._speed_override is None:
+            return _speed(d)
+        if d == 1:
+            return self._speed_override
+        return max(config.SPEED_MIN, int(self._speed_override * 0.82))
 
     @property
     def driving(self) -> bool:
@@ -111,15 +126,16 @@ class Controller:
                 d = DIR_OF[r.label]
                 if d != self.cmd.d:  # ✊ <-> ✋: yön değiştir
                     if self._streak >= _frames(r.label):
-                        return self._set(d, _speed(d), "N", REASON_OF[d])
+                        return self._set(d, self._speed_for(d), "N", REASON_OF[d])
                     return self.cmd
-                if self._streak >= config.FRAMES_TURN and self.cmd.turn != "N":
-                    return self._set(d, _speed(d), "N", "straight")
+                # Yumruk (✊) / geri gösterildiği AN ön tekerler tam düzleşir
+                if self.cmd.turn != "N":
+                    return self._set(d, self._speed_for(d), "N", "straight")
                 return self.cmd
             if r.label in TURN_OF:
                 self._unknown_since = None
                 if self._streak >= config.FRAMES_TURN and TURN_OF[r.label] != self.cmd.turn:
-                    return self._set(self.cmd.d, _speed(self.cmd.d), TURN_OF[r.label], f"turn_{r.label}")
+                    return self._set(self.cmd.d, self._speed_for(self.cmd.d), TURN_OF[r.label], f"turn_{r.label}")
                 return self.cmd
             if self._unknown_since is None:  # diger: belirsiz say
                 self._unknown_since = r.t
@@ -127,13 +143,17 @@ class Controller:
                 return self._stop("unknown_timeout")
             return self.cmd
 
-        # 4) Duruyorken: ileri, geri, yerinde dönüş
+        # 4) Duruyorken: ileri, geri, sol/sağ ile anında ileri-dönüş (veya yerinde dönüş)
         self._unknown_since = None
         if r.label in DIR_OF and self._streak >= _frames(r.label):
             d = DIR_OF[r.label]
-            return self._set(d, _speed(d), "N", REASON_OF[d])
-        if r.label in TURN_OF and config.PIVOT_WHEN_STOPPED and self._streak >= config.FRAMES_PIVOT:
-            return self._set(0, config.SPEED_PIVOT, TURN_OF[r.label], f"pivot_{r.label}", held=r.label)
+            return self._set(d, self._speed_for(d), "N", REASON_OF[d])
+        if r.label in TURN_OF:
+            if config.PIVOT_WHEN_STOPPED:
+                if self._streak >= config.FRAMES_PIVOT:
+                    return self._set(0, config.SPEED_PIVOT, TURN_OF[r.label], f"pivot_{r.label}", held=r.label)
+            elif config.TURN_STARTS_FORWARD and self._streak >= config.FRAMES_TURN:
+                return self._set(1, self._speed_for(1), TURN_OF[r.label], f"start_turn_{r.label}")
         return self.cmd
 
     def exit(self) -> DriveCommand:

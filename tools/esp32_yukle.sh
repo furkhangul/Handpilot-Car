@@ -7,7 +7,8 @@ set -euo pipefail
 CLI="${ARDUINO_CLI:-/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli}"
 command -v arduino-cli >/dev/null 2>&1 && [ ! -x "$CLI" ] && CLI="$(command -v arduino-cli)"
 URL="https://espressif.github.io/arduino-esp32/package_esp32_index.json"
-FQBN="esp32:esp32:esp32"
+UPLOAD_SPEED="${UPLOAD_SPEED:-115200}"
+FQBN="esp32:esp32:esp32:UploadSpeed=${UPLOAD_SPEED}"
 SKETCH="$(cd "$(dirname "$0")/.." && pwd)/firmware/handpilot_esp32"
 
 [ -x "$CLI" ] || { echo "arduino-cli bulunamadı. Arduino IDE 2'yi /Applications'a kurun."; exit 1; }

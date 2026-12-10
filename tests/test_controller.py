@@ -84,7 +84,17 @@ def test_reverse_stops_when_hand_lost():
     assert not cmd.drive and cmd.reason == "hand_lost"
 
 
-def test_turn_while_stopped_does_nothing():
+def test_turn_while_stopped_starts_forward_turn():
+    c = Controller()
+    cmd, _ = feed(c, ["sol"] * config.FRAMES_TURN)
+    assert cmd.drive and cmd.d == 1 and cmd.speed == config.SPEED_NORMAL and cmd.turn == "L"
+    c2 = Controller()
+    cmd2, _ = feed(c2, ["sag"] * config.FRAMES_TURN)
+    assert cmd2.drive and cmd2.d == 1 and cmd2.speed == config.SPEED_NORMAL and cmd2.turn == "R"
+
+
+def test_turn_while_stopped_disabled_does_nothing(monkeypatch):
+    monkeypatch.setattr(config, "TURN_STARTS_FORWARD", False)
     c = Controller()
     cmd, _ = feed(c, ["sol"] * 20)
     assert not cmd.drive
@@ -164,3 +174,15 @@ def test_gas_after_pivot_needs_full_confirmation(monkeypatch):
     assert not cmd.drive
     cmd, _ = feed(c, ["gaz"] * config.FRAMES_GAZ, t)
     assert cmd.d == 1
+
+
+def test_fist_straightens_immediately_and_live_speed_updates():
+    c = Controller()
+    cmd, t = feed(c, ["sol"] * config.FRAMES_TURN)
+    assert cmd.d == 1 and cmd.turn == "L"
+    cmd, t = feed(c, ["gaz"], t)
+    assert cmd.d == 1 and cmd.turn == "N" and cmd.reason == "straight"
+    c.set_speed(255)
+    assert c.cmd.speed == 255
+    cmd, _ = feed(c, ["geri"] * config.FRAMES_GERI, t)
+    assert cmd.d == -1 and cmd.speed == int(255 * 0.82)
