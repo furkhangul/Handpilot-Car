@@ -93,8 +93,9 @@ def test_turn_while_stopped_starts_forward_turn():
     assert cmd2.drive and cmd2.d == 1 and cmd2.speed == config.SPEED_NORMAL and cmd2.turn == "R"
 
 
-def test_turn_while_stopped_disabled_does_nothing(monkeypatch):
+def test_turn_while_stopped_does_nothing_when_both_off(monkeypatch):
     monkeypatch.setattr(config, "TURN_STARTS_FORWARD", False)
+    monkeypatch.setattr(config, "PIVOT_WHEN_STOPPED", False)
     c = Controller()
     cmd, _ = feed(c, ["sol"] * 20)
     assert not cmd.drive

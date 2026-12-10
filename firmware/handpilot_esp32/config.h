@@ -7,7 +7,7 @@
 // Ev ağı adı/şifresi wifi_secrets.h içinde (git'e girmez). Bulunamazsa yukarıdaki ağ açılır.
 #define MDNS_NAME        "handpilot"     // Ev ağında http://handpilot.local
 #define HOME_TIMEOUT_MS  10000
-#define HOME_TRIES       4               // Ağ bulunamazsa tarama tekrarı (hotspot geç görünebilir)
+#define HOME_TRIES       1               // Ağ bulunamazsa tarama tekrarı (hotspot geç görünebilir)
 
 // ---------- TB6612FNG pinleri (fiziksel bağlantıya göre doğrulandı) ----------
 #define PIN_PWMA  18   // Sol arka DC motor hız kontrol PWM

@@ -12,7 +12,7 @@
     drive: $('live-drive'), stop: $('live-stop')
   };
 
-  const MODE_TR = { DURUYOR: 'DURUYOR', ILERI: 'İLERİ', GERI: 'GERİ', YERINDE: 'YERİNDE DÖNÜŞ' };
+  const MODE_TR = { DURUYOR: 'DURUYOR', ILERI: 'İLERİ', GERI: 'GERİ', YERINDE: 'YERİNDE' };
   const TURN_TR = { L: 'SOLA', R: 'SAĞA' };
   const GUESS_TR = { gaz: 'GAZ', geri: 'GERİ', sol: 'SOL', sag: 'SAĞ', yok: 'EL YOK', iki: 'TEK EL' };
   const pct = (v) => `%${Math.round(v * 100)}`;
@@ -53,15 +53,15 @@
     el.guessLabel.textContent = GUESS_TR[guess];
     el.guessPct.innerHTML = top && s.hand === 1 ? pct(top[1]) : '&nbsp;';
 
-    const turn = s.cmd.speed > 0 && s.cmd.turn !== 'N' && s.cmd.d !== 0 ? ` · ${TURN_TR[s.cmd.turn]}` : '';
+    const turn = s.cmd.speed > 0 && s.cmd.turn !== 'N' ? ` · ${TURN_TR[s.cmd.turn]}` : '';
     el.mode.textContent = MODE_TR[s.cmd.mode] + turn;
     el.mode.dataset.mode = s.cmd.mode;
 
     if (s.link_ok) {
-      el.link.textContent = `Bağlı · ${s.ping_ms ?? '—'} ms${s.armed ? '' : ' · sürüş kapalı'}`;
+      el.link.textContent = `${s.car_link === 'usb' ? 'USB kablo' : 'WiFi'} · ${s.ping_ms ?? '—'} ms${s.armed ? '' : ' · sürüş kapalı'}`;
       el.link.dataset.ok = 'true';
     } else {
-      el.link.textContent = 'Araç bağlı değil · simülasyon';
+      el.link.textContent = s.car_search ? 'Araç aranıyor · simülasyon' : 'Araç bağlı değil · simülasyon';
       el.link.dataset.ok = 'false';
     }
 
