@@ -61,13 +61,12 @@ void servoWriteDuty(uint32_t duty) { ledcWrite(2, duty); }
 #endif
 
 void servoWriteAngle(int angle) {
-  int physical = INVERT_SERVO ? (180 - angle) : angle;
-  physical = constrain(physical, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE);
+  int physical = constrain(angle, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE);
   uint32_t pulseUs = map(physical, 0, 180, 500, 2500);
   uint32_t maxDuty = (1UL << SERVO_PWM_BITS);
   uint32_t duty = (pulseUs * maxDuty) / 20000UL;
   servoWriteDuty(duty);
-  currentServoAngle = angle;
+  currentServoAngle = physical;
 }
 
 void centerSteering() {
@@ -75,10 +74,11 @@ void centerSteering() {
 }
 
 void setSteering(char turn) {
+  int dir = INVERT_SERVO ? -1 : 1;
   if (turn == 'L') {
-    servoWriteAngle(constrain(servoCenter - SERVO_TURN_OFFSET, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE));
+    servoWriteAngle(constrain(servoCenter - dir * SERVO_TURN_OFFSET, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE));
   } else if (turn == 'R') {
-    servoWriteAngle(constrain(servoCenter + SERVO_TURN_OFFSET, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE));
+    servoWriteAngle(constrain(servoCenter + dir * SERVO_TURN_OFFSET, SERVO_MIN_ANGLE, SERVO_MAX_ANGLE));
   } else {
     centerSteering();
   }

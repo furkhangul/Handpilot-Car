@@ -27,7 +27,7 @@
 #define SERVO_TURN_OFFSET  32    // Ortadan sola/sağa dönüş açısı (±32°)
 #define SERVO_MIN_ANGLE    40    // Mekanik güvenli alt sınır
 #define SERVO_MAX_ANGLE    140   // Mekanik güvenli üst sınır
-#define INVERT_SERVO       0     // Servo yönü ters ise 1 yapın
+#define INVERT_SERVO       1     // Fiziksel servo yönü: 1 = L(+), R(-); ters ise 0 yapın
 
 // Motor ters dönüyorsa kablo değiştirmek yerine bunu 1 yapın
 #define INVERT_LEFT   0
