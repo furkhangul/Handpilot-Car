@@ -1,7 +1,7 @@
-# GitHub dil istatistikleri: proje Python + gömülü yazılımdır.
-# Arayüz, simülasyon ve üretilmiş raporlar dil yüzdesine sayılmaz.
+# GitHub dil istatistikleri: proje Python + gömülü yazılımdır (C++/Arduino).
+# Arayüz, simülasyon, üretilmiş raporlar ve notebook'lar dil yüzdesine sayılmaz.
+*.html linguist-vendored
+*.ipynb linguist-vendored
 web-arayuzu/** linguist-vendored
 prototip/** linguist-vendored
-models/**/*.html linguist-generated
-*.ipynb linguist-documentation
 docs/** linguist-documentation
