@@ -1,15 +1,5 @@
 <div align="center">
 
-<img src="docs/assets/ekip/ekip-3.jpg" alt="HandPilot-Car ekibi" width="420">
-
-<sub><b>Ekipten bir kare</b></sub>
-
-</div>
-
-<br>
-
-<div align="center">
-
 <img src="docs/assets/banner.svg" alt="HandPilot-Car: Kumanda yok. Elin direksiyon." width="100%">
 
 # ✋ HandPilot-Car
@@ -61,6 +51,14 @@ yumruk **ileri**, açık avuç **geri**, başparmak **yön**, elini çekersen ar
 </td>
 </tr>
 </table>
+
+<div align="center">
+
+<img src="docs/assets/ekip/ekip-3.jpg" alt="HandPilot-Car ekibi" width="420">
+
+<sub><b>Ekipten bir kare</b></sub>
+
+</div>
 
 ---
 
