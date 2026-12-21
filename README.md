@@ -1,5 +1,15 @@
 <div align="center">
 
+<img src="docs/assets/ekip/ekip-3.jpg" alt="HandPilot-Car ekibi" width="420">
+
+<sub><b>Ekipten bir kare</b></sub>
+
+</div>
+
+<br>
+
+<div align="center">
+
 <img src="docs/assets/banner.svg" alt="HandPilot-Car: Kumanda yok. Elin direksiyon." width="100%">
 
 # ✋ HandPilot-Car
@@ -21,7 +31,7 @@ yumruk **ileri**, açık avuç **geri**, başparmak **yön**, elini çekersen ar
 ![Döngü](https://img.shields.io/badge/döngü-~30%20FPS-38BDF8)
 ![Watchdog](https://img.shields.io/badge/watchdog-1%20sn-F59E0B)
 ![Test](https://img.shields.io/badge/otomatik%20test-31%20geçti-22C55E)
-![Ekip](https://img.shields.io/badge/ekip-8%20kişi-38BDF8)
+![Ekip](https://img.shields.io/badge/ekip-7%20kişi-38BDF8)
 ![Lisans](https://img.shields.io/badge/lisans-MIT-blue)
 
 [Araç](#-araç) · [Çalışırken](#-çalışırken) · [Özellikler](#-özellikler) · [Hareketler](#-hareketler) · [Nasıl çalışır](#-nasıl-çalışır) · [Sayılarla](#-mühendislik-sayılarla) · [Güvenlik](#-güvenlik-tasarımın-merkezinde) · [Dokümanlar](#-dokümanlar) · [Ekip](#-ekip) · [Hızlı başlangıç](#-hızlı-başlangıç) · [Teknik şartname](#1-tek-bakışta)
@@ -51,14 +61,6 @@ yumruk **ileri**, açık avuç **geri**, başparmak **yön**, elini çekersen ar
 </td>
 </tr>
 </table>
-
-<div align="center">
-
-<img src="docs/assets/ekip/ekip-tam.jpg" alt="HandPilot-Car ekibi" width="100%">
-
-<sub><b>HandPilot-Car ekibi</b> · yazılım ve elektrik mühendisliği, 8 kişi</sub>
-
-</div>
 
 ---
 
@@ -262,7 +264,8 @@ Laptop donsa, kablo çekilse ya da WiFi koparsa araç **kendi kendine** durur. A
 | 💻 | Reyyan Ceyda Can | Yazılım: araç bağlantısı, kayıt, MLP modeli |
 | ⚡ | Recep Özkan | Elektrik: araç beyni, firmware, pin planı |
 | ⚡ | Sefa Eren Yalçın | Elektrik: güç ve kablolama |
-| ⚡ | Amadou Billy Sidibe | Elektrik: WiFi, güvenlik |
+
+> Amadou Billy Sidibe (Elektrik: WiFi, güvenlik) projenin ilk haftalarında ekipteydi, 2. haftada başka bir programa geçti.
 
 <table>
 <tr>
@@ -271,7 +274,6 @@ Laptop donsa, kablo çekilse ya da WiFi koparsa araç **kendi kendine** durur. A
 </tr>
 <tr>
 <td width="50%"><img src="docs/assets/ekip/ekip-4.jpg" alt="Ekip, laptop ve araçla"><br><sub>Laptop ve araçla test günü</sub></td>
-<td width="50%"><img src="docs/assets/ekip/ekip-3.jpg" alt="Yazılım ekibi"><br><sub>Ekipten bir kare</sub></td>
 </tr>
 </table>
 
@@ -1334,7 +1336,7 @@ gantt
 | Reyyan Ceyda Can | Yazılım: Bağlantı + Kayıt | `car_client.py`, `logger.py`, `keyboard_drive.py` |
 | Recep Özkan | Elektrik: Araç beyni | `firmware/`, pin planı |
 | Sefa Eren Yalçın | Elektrik: Güç + Kablolama | Kablolama, güç, bağlantı şeması |
-| Amadou Billy Sidibe | Elektrik: WiFi + Güvenlik | AP ayarları, WiFi testi, pist ve güvenlik |
+| Amadou Billy Sidibe | Elektrik: WiFi + Güvenlik | 2. haftada başka bir programa geçti |
 
 **Veri toplama herkesin işidir:** 8 kişinin her biri `veri_topla.py` ile 1200 fotoğraf verir (20 dk çekim + molalar ≈ 35 dk).
 
@@ -1457,7 +1459,7 @@ gantt
 
 | Alan | Sayı | Ölçülen |
 |---|---|---|
-| Ekip | 8 kişi (5 yazılım, 3 elektrik) | — |
+| Ekip | 7 kişi (5 yazılım, 2 elektrik). Başlangıçta 8, bir üye 2. haftada ayrıldı | — |
 | Süre | 6 hafta, 3 kapı (K1, K3, K8) | — |
 | Hareket sınıfı | 4 komut + `diger` | — |
 | El noktası / özellik | 21 nokta → 63+ özellik | — |
