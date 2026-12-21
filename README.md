@@ -272,6 +272,7 @@ Laptop donsa, kablo çekilse ya da WiFi koparsa araç **kendi kendine** durur. A
 </tr>
 <tr>
 <td width="50%"><img src="docs/assets/ekip/ekip-4.jpg" alt="Ekip, laptop ve araçla"><br><sub>Laptop ve araçla test günü</sub></td>
+<td width="50%"><img src="docs/assets/ekip/ekip-tam.jpg" alt="Ekip toplantısı, lobi"><br><sub>Lobide ekip toplantısı</sub></td>
 </tr>
 </table>
 
