@@ -2,28 +2,255 @@
 
 <img src="docs/assets/banner.svg" alt="HandPilot-Car: Kumanda yok. Elin direksiyon." width="100%">
 
+# ✋ HandPilot-Car
+
+### Kumanda yok. **Elin direksiyon.**
+
+Laptop kamerasına gösterdiğin **tek bir sağ el** ile gerçek bir aracı sür:<br>
+yumruk **ileri**, açık avuç **geri**, başparmak **yön**, elini çekersen araç **durur**.
+
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-4.x-5C3EE8?logo=opencv&logoColor=white)
-![MediaPipe](https://img.shields.io/badge/MediaPipe-Hands-0097A7?logo=google&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-sınıflandırıcı-F7931E?logo=scikitlearn&logoColor=white)
-![ESP32](https://img.shields.io/badge/ESP32-Arduino%202.0.x-E7352C?logo=espressif&logoColor=white)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-21%20el%20noktası-0097A7?logo=google&logoColor=white)
+![TFLite](https://img.shields.io/badge/TensorFlow%20Lite-MLP%20%2B%20CNN-FF6F00?logo=tensorflow&logoColor=white)
+![ESP32](https://img.shields.io/badge/ESP32-Arduino%20core%203.x-E7352C?logo=espressif&logoColor=white)
 ![TB6612FNG](https://img.shields.io/badge/Sürücü-TB6612FNG-6D28D9)
 <br>
-![Durum](https://img.shields.io/badge/durum-H2%20·%20veri%20ve%20model-F59E0B)
-![Hareket seti](https://img.shields.io/badge/hareket%20seti-v5.1%20🔒-22C55E)
+![Doğruluk](https://img.shields.io/badge/kişi%20bazlı%20test-%25%2099,81-22C55E)
+![Çapraz doğrulama](https://img.shields.io/badge/13%20kat%20CV-%25%2099,51%20±%200,95-22C55E)
+![Döngü](https://img.shields.io/badge/döngü-~30%20FPS-38BDF8)
+![Watchdog](https://img.shields.io/badge/watchdog-1%20sn-F59E0B)
+![Test](https://img.shields.io/badge/otomatik%20test-31%20geçti-22C55E)
 ![Ekip](https://img.shields.io/badge/ekip-8%20kişi-38BDF8)
 ![Lisans](https://img.shields.io/badge/lisans-MIT-blue)
 
-[Hareketler](#2-hareket-seti-v5-) · [Web arayüzü](#web-arayüzü) · [3B simülasyon](#3b-sistem-simülasyonu) · [Mimari](#4-sistem-mimarisi) · [Veri seti](#9-veri-seti) · [Donanım](#12-araç-tarafı-firmware-ve-donanım) · [Kurulum](#14-kurulum-ve-çalıştırma) · [İstatistikler](#24-sayılarla-handpilot-car) · [Şablonlar](#25-şablonlar) · [Lisans](#26-lisans)
+[Araç](#-araç) · [Çalışırken](#-çalışırken) · [Hareketler](#-hareketler) · [Nasıl çalışır](#-nasıl-çalışır) · [Sayılarla](#-mühendislik-sayılarla) · [Güvenlik](#-güvenlik-tasarımın-merkezinde) · [Dokümanlar](#-dokümanlar) · [Ekip](#-ekip) · [Hızlı başlangıç](#-hızlı-başlangıç) · [Teknik şartname](#1-tek-bakışta)
 
 </div>
 
-> [!IMPORTANT]
-> **Bu README projenin mihenk taşıdır.** Mimari, hareket seti, protokol, sayılar ve kurallar burada tanımlanır.
-> `EL_KITABI.md` / `.docx` / sunum ile çelişki olursa **README geçerlidir**.
-> README'deki **kilitli** (🔒) bir maddeyi değiştirmek için Furkan onayı + [Değişiklik Geçmişi](#23-değişiklik-geçmişi)'ne kayıt şarttır.
+<br>
 
-### Görsel özet
+<table>
+<tr>
+<td width="62%" valign="top">
+
+**HandPilot-Car**, bilgisayarlı görü, derin öğrenme ve gömülü sistemleri tek bir yolda birleştiren bir mühendislik projesidir. Kamera görüntüsü ekranda kalan bir sonuç olmaktan çıkar ve **doğrudan tekerleklere** bağlanır.
+
+- 🖐️ **MediaPipe** elde 21 eklem noktası bulur, ham görüntü yerine bu noktalar sınıflandırılır. Arka plana, ışığa ve ten rengine bağımlılık azalır.
+- 🧠 **Kendi veri setimiz:** 13 kişi kodu, 10 farklı çekim koşulu, 13.287 görsel. Testler **kişi bazlı** yapıldı: bir kişinin verisi hem eğitimde hem testte olamaz.
+- 🛡️ **Güvenlik önce:** el kaybı, belirsizlik, bağlantı kopması ve araç tarafı watchdog olmak üzere 8 bağımsız katman.
+- 🔌 **ESP32 + TB6612FNG** ile iki DC motor, ön tekerleri çeviren servo ve **USB ya da WiFi** ile haberleşme.
+- 🌐 Kamerayı, model tahminini ve araç durumunu tek ekranda gösteren **web arayüzü** ve bağımsız bir **3B simülasyon**.
+
+</td>
+<td width="38%" align="center" valign="top">
+
+<img src="docs/assets/photos/surus-yakin.gif" alt="HandPilot-Car gerçek zeminde sürülürken" width="260"><br>
+<sub><b>Gerçek araç, gerçek sürüş</b> · ileri, geri ve dönüş</sub>
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🚗 Araç
+
+Dört tekerli şasi, **ön direksiyon servosu**, arkada iki DC motor ve tamamı **pertinaks plaket üzerine lehimlenmiş** kalıcı bir devre. ESP32 ve motorlar **ayrı pil gruplarından** beslenir (4 + 4 şarj edilebilir AA).
+
+<table>
+<tr>
+<td width="33%"><img src="docs/assets/photos/arac-on-ust.jpg" alt="HandPilot-Car, önden ve üstten görünüm"><br><sub><b>Ön / üst</b> · ESP32, TB6612FNG ve sigorta yuvaları plaket üzerinde, öndeki mavi servo direksiyonu çevirir</sub></td>
+<td width="33%"><img src="docs/assets/photos/arac-yan.jpg" alt="HandPilot-Car, yandan görünüm"><br><sub><b>Yan</b> · vida klemensleri, kondansatör ve pil yuvası</sub></td>
+<td width="33%"><img src="docs/assets/photos/arac-alcak.jpg" alt="HandPilot-Car, alçak açıdan görünüm"><br><sub><b>Alçak açı</b> · SG90 servo ve motor grubu</sub></td>
+</tr>
+</table>
+
+| Parça | Ne yapar? |
+|---|---|
+| **ESP32-WROOM-32D** | Aracın beyni: HTTP sunucu, USB seri, PWM üretimi, 1 sn watchdog |
+| **TB6612FNG** | Çift kanallı motor sürücü: yön ve hız (PWM) |
+| **SG90 servo** | Ön tekerleri yönlendirir, direksiyon |
+| **2 × DC motor** | Arka tekerleri iter |
+| **2 × 4 AA şarj edilebilir pil** | ESP32 ve motorlar için ayrı güç grupları |
+| **2 A sigorta + ana anahtar + kondansatörler** | Kısa devre koruması ve motor gürültüsü bastırma |
+
+---
+
+## 🎬 Çalışırken
+
+<div align="center">
+
+<img src="docs/assets/photos/surus-koridor.gif" alt="HandPilot-Car koridorda el hareketleriyle sürülüyor" width="560">
+
+<sub>Koridorda el hareketleriyle kablosuz sürüş. Araç el kaybında ve bağlantı kaybında kendiliğinden durur.</sub>
+
+</div>
+
+---
+
+## ✋ Hareketler
+
+Hareketlerin tamamı **yalnızca sağ elle** yapılır. Görüntü aynalıdır: solun ekranda da solda görünür.
+
+<img src="docs/assets/gestures.svg" alt="Dört hareket: yumruk, açık avuç, yumruk ve başparmak sola, yumruk ve başparmak sağa" width="100%">
+
+| El | Komut | Araç ne yapar? |
+|---|---|---|
+| ✊ **Yumruk**, başparmak parmakların üstünde | **İLERİ** | Kalkar, **mandallıdır**: el değişse de gitmeye devam eder |
+| ✋ **Açık avuç**, 5 parmak aralıklı | **GERİ** | Yavaş hızla geri gider, mandallıdır |
+| 👈 / 👉 **Yumruk + başparmak yana** | **SOL / SAĞ** | Giderken servo ön tekerleri çevirir, araç **kavis** çizer. Dururken yerinde döner |
+| 🫥 **El yok** ya da belirsiz hareket | **DUR** | El 0,5 sn görünmezse ya da hareket 1 sn belirsiz kalırsa araç durur |
+
+> [!NOTE]
+> Yön, model çıktısından değil **başparmak vektörünün geometrisinden** de doğrulanır (dört parmak kapalı, başparmak açık, yataydan en fazla 35° sapma). Gaz da "iki anahtarlıdır": model güveni **ve** el geometrisi birlikte sağlanmalıdır.
+
+Kararın ayrıntıları: [Hareket seti](#2-hareket-seti-v5-) · [Durum makinesi](#3-sürüş-mantığı-ve-durum-makinesi-)
+
+---
+
+## 🧩 Nasıl çalışır
+
+```mermaid
+flowchart LR
+    A["📷 Laptop kamerası"] --> B["🖐️ MediaPipe<br/>21 el noktası"]
+    B --> C["📐 Normalize + özellik<br/>63 koordinat → 76 özellik"]
+    C --> D["🧠 TFLite modelleri<br/>MLP + CNN"]
+    D --> E["✅ Geometri kuralı<br/>parmak ve başparmak"]
+    E --> F["🚦 Durum makinesi<br/>onay + mandal + zaman aşımı"]
+    F -->|"USB seri ya da<br/>WiFi HTTP"| G["📟 ESP32<br/>watchdog 1 sn"]
+    G --> H["⚙️ TB6612FNG"]
+    H --> I["🚗 2 motor + servo"]
+```
+
+| Katman | Teknoloji | Neden? |
+|---|---|---|
+| **Algılama** | OpenCV + MediaPipe HandLandmarker | Eli her karede bir kez bul, 21 nokta çıkar |
+| **Özellik** | Bilek orijin, bilek–orta parmak kökü uzaklığına ölçekleme, parmak açıklık ve açı özellikleri | El yakın ya da uzak olsa da aynı sayılar. Döndürme **bilerek** normalize edilmez, çünkü sol/sağ bilgisi yönde saklıdır |
+| **Sınıflandırma** | `ai_edge_litert` ile TFLite: nokta tabanlı MLP'ler ve görüntü tabanlı CNN | GPU gerekmez, kare başına milisaniyeler |
+| **Karar** | Saf Python durum makinesi (`handpilot/controller.py`) | Donanımsız test edilir. Asimetrik onay: gaz 5 kare, geri 2 kare |
+| **Haberleşme** | USB seri (~3 ms) ve WiFi HTTP, `seq` numaralı komutlar | Eski ya da geç gelen paket reddedilir |
+| **Araç** | ESP32 firmware (Arduino), LittleFS'ten web arayüzü | Karar yükü laptopta, ESP32 yalnızca uygular |
+
+**Bir kare.** Kamera → MediaPipe → modeller → kural → durum makinesi → komut gönderimi tek döngüde, canlı ölçümde yaklaşık **30 FPS**. Hedef: bir hareket değişikliğinin tekerlere yansıması ≤ 300 ms. Uçtan uca gecikme henüz ölçülmedi, bütçe [§15.3](#153-gecikme-nasıl-ölçülür)'te.
+
+---
+
+## 📊 Mühendislik sayılarla
+
+<div align="center">
+
+| 🗂️ Veri | 🧠 Model | ⚡ Canlı sistem | 🛡️ Güvenlik |
+|:---:|:---:|:---:|:---:|
+| **13** kişi kodu | **%99,81** kişi bazlı test | **~30** FPS | **8** bağımsız katman |
+| **13.287** görsel | **%99,51 ± 0,95** 13 kat CV | **~3 ms** USB gidiş-dönüş | **1 sn** araç watchdog'u |
+| **10** çekim koşulu | **0,02–0,1 ms** MLP çıkarımı | **~27 ms** model çıkarımı | **0,5 sn** el kaybı |
+| **4** hareket sınıfı | **300 KB** altı MLP boyutu | **30** otomatik test | **0** gaz ↔ avuç karışması hedefi |
+
+</div>
+
+### Modellerin sonuçları
+
+Tüm modeller aynı veri setiyle, aynı dört sınıfla ve **kişi kodu bazlı ayrımla** eğitildi. Her modelin ölçüm biçimi farklı olduğundan satırlar birebir karşılaştırılmamalıdır.
+
+| Model | Girdi | Ölçüm | Doğruluk | Macro F1 |
+|---|---|---|:---:|:---:|
+| **MLP-76** (Sinem) | 21 nokta → 76 özellik | Ayrı 2 test kişisi, 2.139 örnek | **%99,81** | %99,81 |
+| **MLP v2** (Furkan) | 21 nokta → 76 özellik | 13 katlı kişi bazlı çapraz doğrulama | **%99,51 ± 0,95** | %99,37 |
+| **CNN-160** (Sibel) | El kırpması, 160×160 | Ayrı test kişileri, 1.558 örnek | **%98,72** | %98,60 |
+| **CNN-192** (Hazal) | El kırpması, 192×192 | Ayrı test kişileri, 1.812 örnek | %94,59 | %94,40 |
+| **MLP-63** (Reyyan) | 21 nokta → 63 koordinat | Tüm veri üzerinde, ayrı test yok | %99,96 | %99,96 |
+
+- En düşük çapraz doğrulama katı **%96,66**. Bir test kişisinde dengeli doğruluk %94,17'ye indi, yani her yeni kullanıcıda aynı başarı **garanti değildir**.
+- CNN-192'de "sol" sınıfının recall değeri **%79,9** kaldı. Bu yüzden görüntü yerine **el noktalarına** geçildi: nokta tabanlı modeller hem daha doğru hem daha hızlı çıktı.
+- Güvenlik açısından en kritik hata olan **gaz ↔ açık avuç karışması** tüm modellerde yok denecek kadar azdır. MLP v2'de 12.492 örnekte gaz → avuç yönünde 0, avuç → gaz yönünde 4 hata görüldü.
+- MLP-63 (Reyyan) tüm veri üzerinde ölçüldüğü için genelleme başarısı değil **üst sınır** olarak okunmalıdır.
+- Sonuçlar 13 kişi koduyla sınırlıdır.
+
+<details>
+<summary><b>Veri toplama ve eğitim ayrıntıları</b></summary>
+
+- Her katılımcı için 4 hareket × 300 = **1.200 fotoğraf**, 30 fotoğraflık 10 tur. Her tur farklı koşulda çekilir: normal, yakın ve uzak mesafe, ekranda gezdirme, bilek eğme, farklı ışık.
+- Veri artırmada **yatay çevirme yasaktır**: çevrilen bir "sol", "sağ" olur ve etiket bozulur. Aynalama ayarı toplamada ve sürüşte aynıdır.
+- MediaPipe 12.492 görselde (%94,0) eli buldu. Bulamadığı kareler modellemeden çıkarıldı.
+- Eğitim ve canlı sürüş **aynı özellik fonksiyonunu** kullanır. Özellik sürümü uyuşmazsa uygulama başlamaz.
+- CNN modelleri ImageNet ön eğitimli MobileNetV3Small ile transfer öğrenme kullanır, TFLite dönüşümü sonrası çıktı farkı 10⁻⁶ mertebesindedir.
+
+Daha fazlası: [Veri seti](#9-veri-seti) · [Model](#10-model-özellik-çıkarımı-ve-eğitim)
+
+</details>
+
+---
+
+## 🔐 Güvenlik tasarımın merkezinde
+
+Yanlış bir kalkış ya da geç bir durma doğrudan kazaya dönüşebilir. Bu yüzden model kararı araca doğrudan gitmez. Arada saf mantıktan oluşan, otomatik testli katmanlar vardır:
+
+| # | Katman | Nerede | Tetikleyici | Sonuç |
+|:-:|---|---|---|---|
+| 1 | El kaybı | Laptop | El ≥ 0,5 sn görünmüyor | Araç durur, mandal kalkar |
+| 2 | Belirsizlik | Laptop | Belirsiz ya da düşük güven ≥ 1 sn | Araç durur |
+| 3 | Bağlantı izleme | Laptop | Ardışık HTTP hataları | "Bağlantı yok", mandal kalkar |
+| 4 | Acil dur | Laptop | `SPACE`, `Q`, `Ctrl+C`, hata, DUR düğmesi | Anında stop gönderilir |
+| 5 | **Watchdog** | **ESP32** | 1 sn komut gelmedi | Motorlar durur |
+| 6 | Sıra numarası | ESP32 | Eski ya da geç gelen paket | Komut reddedilir |
+| 7 | Açılış güvenliği | ESP32 | Açılış ya da reset | Motor pinleri WiFi'den önce LOW |
+| 8 | Fiziksel | Araç | Kısa devre, aşırı akım | 2 A sigorta, ana güç anahtarı |
+
+Laptop donsa, kablo çekilse ya da WiFi koparsa araç **kendi kendine** durur. Ayrıntılar: [§8 Güvenlik Katmanları](#8-güvenlik-katmanları-) · [§11 Haberleşme Protokolü](#11-haberleşme-protokolü-)
+
+---
+
+## 📚 Dokümanlar
+
+| Doküman | |
+|---|---|
+| 📄 **Proje Raporu** (58 sayfa): problem, veri seti, modeller, sonuçlar, donanım, etik, karbon ayak izi, SKH ilişkisi | [`docs/rapor/HandPilot-Car-Proje-Raporu.pdf`](docs/rapor/HandPilot-Car-Proje-Raporu.pdf) |
+| 🌐 Web arayüzü ve canlı sürüş | [`web-arayuzu/README.md`](web-arayuzu/README.md) |
+| 🧊 3B sistem simülasyonu | [`prototip/README.md`](prototip/README.md) |
+| 🔧 Kurulum ve sürüş adımları | [`docs/KURULUM_VE_SURUS.md`](docs/KURULUM_VE_SURUS.md) |
+| 📐 Teknik şartname (bu README'nin devamı) | [İçindekiler](#1-tek-bakışta) |
+
+---
+
+## 👥 Ekip
+
+**Bandırma Onyedi Eylül Üniversitesi** · Mühendislik ve Doğa Bilimleri Fakültesi · Yazılım Mühendisliği, Veri Bilimi dersi projesi. Yazılım ve Elektrik Mühendisliği öğrencilerinin ortak çalışmasıdır.
+
+| | Kişi | Alan |
+|---|---|---|
+| 🧭 | **Furkan Gül** | Yazılım: lider, birleştirme, web arayüzü |
+| 💻 | Sibel Akardaş | Yazılım: görüntü, CNN modeli, rapor |
+| 💻 | Sinem Bolat | Yazılım: hareket kuralları, MLP modeli, test |
+| 💻 | Hazal Kanik | Yazılım: ekran, CNN modeli, sunum |
+| 💻 | Reyyan Ceyda Can | Yazılım: araç bağlantısı, kayıt, MLP modeli |
+| ⚡ | Recep Özkan | Elektrik: araç beyni, firmware, pin planı |
+| ⚡ | Sefa Eren Yalçın | Elektrik: güç ve kablolama |
+| ⚡ | Amadou Billy Sidibe | Elektrik: WiFi, güvenlik |
+
+---
+
+## ⚡ Hızlı başlangıç
+
+```bash
+git clone https://github.com/furkhangul/Handpilot-Car.git
+cd Handpilot-Car
+python3.10 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+python web_server.py          # kamera + model + araç → http://localhost:4173/#live
+pytest                        # 31 otomatik test
+```
+
+Araç yazılımını yüklemek için `bash tools/esp32_yukle.sh`, web arayüzünü araca yüklemek için `bash tools/esp32_site_yukle.sh`. Araç USB kabloyla takılıysa otomatik USB'yi, değilse `HandPilot-Car` WiFi ağını ya da ev ağındaki `handpilot.local` adresini bulur. Ayrıntılar: [§14 Kurulum ve Çalıştırma](#14-kurulum-ve-çalıştırma).
+
+> [!IMPORTANT]
+> **Aşağıdaki teknik şartname projenin mihenk taşıdır.** Mimari, hareket seti, protokol, sayılar ve kurallar burada tanımlanır. `EL_KITABI.md` / `.docx` / sunum ile çelişki olursa **README geçerlidir**. Kilitli (🔒) bir maddeyi değiştirmek için Furkan onayı + [Değişiklik Geçmişi](#23-değişiklik-geçmişi)'ne kayıt şarttır.
+
+---
+
+<details>
+<summary><b>🎨 Tasarım çizimleri ve arayüz taslakları</b></summary>
 
 <table>
 <tr>
@@ -36,8 +263,9 @@
 </tr>
 </table>
 
-> [!NOTE]
-> Bu sayfadaki çizimler ve arayüz görselleri **konsept / taslaktır**. Ekip tarafından üretildi, ölçekli değildir. Gerçek araç fotoğrafları ve ölçüm grafikleri ilgili hafta bitince `docs/assets/` klasörüne eklenir. Grafiklerdeki sayılar **hedef ve tahmindir**, ölçüm değildir.
+Bu çizimler konsept ve taslaktır, ölçekli değildir. Gerçek araç fotoğrafları yukarıdadır.
+
+</details>
 
 ### Web arayüzü
 
@@ -126,20 +354,15 @@ Düzenlenecek dosyalar: içerik `index.html`, tasarım `styles.css`, simülasyon
 
 | Parça | Durum |
 |---|---|
-| Plan, el kitabı (`EL_KITABI.md`), sunum | ✅ Var (V4; hareket seti bu README ile **v5'e güncellendi**) |
-| Veri toplama aracı (`tools/collect_dataset.py`) | ✅ Var |
-| Özellik çıkarımı, eğitim, değerlendirme araçları | 🔜 Hafta 2 |
-| Laptop uygulaması (`handpilot/`, `main.py`) | 🔜 Hafta 2–4 |
-| ESP32 firmware (`firmware/`) | 🔜 Hafta 3 |
-| Donanım siparişi (13 kalem: ESP32, TB6612FNG, 4×AA Ni-MH…) | ✅ Verildi (H1) |
-| Görseller, şablonlar, lisans (`docs/`, `.github/`, `LICENSE`) | ✅ Var |
+| Veri seti (13 kişi kodu, 13.287 görsel), özellik çıkarımı, eğitim ve değerlendirme | ✅ Tamam |
+| Laptop uygulaması (`handpilot/`, `main.py`, `web_server.py`) | ✅ Çalışıyor, 31 test geçiyor |
+| Web arayüzü + canlı sürüş (kamera, model, araç) | ✅ Çalışıyor |
+| ESP32 firmware (`firmware/`) | ✅ Çalışıyor: USB seri, WiFi HTTP, LittleFS'ten arayüz |
+| Donanım: pertinaks plaket, TB6612FNG, servo, ayrı güç grupları | ✅ Kuruldu, araç el hareketleriyle sürüldü |
+| Proje raporu | ✅ [`docs/rapor/`](docs/rapor/HandPilot-Car-Proje-Raporu.pdf) |
+| Uçtan uca gecikme ölçümü | 🔜 Henüz ölçülmedi |
 
-```mermaid
-pie showData title Haftalara göre ilerleme (6 hafta)
-    "Tamamlandı (H1)" : 1
-    "Sürüyor (H2)" : 1
-    "Planlı (H3–H6)" : 4
-```
+> Aşağıdaki teknik şartnamenin bazı bölümleri (özellikle §17 yol haritası ve §24 hedef sayıları) projenin **planlama dönemini** anlatır. Güncel durum bu tablodadır.
 
 ---
 
@@ -1176,6 +1399,7 @@ gantt
 
 | **v5.2** | **2026-10-13** | **Görsel README:** banner, hareket kartları, 21 nokta diyagramı, prototip ve bağlantı şeması çizimleri, arayüz taslakları, istatistik grafikleri (`docs/assets/`). Donanım **TB6612FNG + 4×AA Ni-MH**'ye güncellendi (§12, pil eşikleri, sorun giderme, riskler). Yol haritası **6 haftaya** çıkarıldı (§17). Şablonlar (§25) ve **MIT lisansı** (§26) eklendi. Kilitli (🔒) maddelerde değişiklik yok. |
 | **v5.3** | **2026-10-28** | **Araç hareketleri (Furkan onayı):** 👎 yumruk + başparmak aşağı = **geri** (yalnız dururken, tutulduğu sürece, `SPEED_REVERSE` 150); duruyorken ⬅️/➡️ = **yerinde dönüş** (tutulduğu sürece). 🔒 Protokol: `d` artık {1, -1, 0}; `d=0` + `t=L/R` + `s>0` = yerinde dönüş; `/kumanda` test sayfası. 4 modelin TFLite ile ortak kararı (`handpilot/gesture.py`), firmware (`firmware/handpilot_esp32`), `tools/arac_testi.py`. |
+| **v5.4** | **2026-12-21** | **README yenilendi:** gerçek araç fotoğrafları ve sürüş GIF'leri, hareket tablosu, mimari akış şeması, model sonuçları, güvenlik katmanları, ekip. Proje raporu `docs/rapor/` altına eklendi. "Proje durumu" güncellendi. Kilitli (🔒) maddelerde değişiklik yok. |
 
 ---
 
