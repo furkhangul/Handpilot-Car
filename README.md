@@ -24,7 +24,7 @@ yumruk **ileri**, açık avuç **geri**, başparmak **yön**, elini çekersen ar
 ![Ekip](https://img.shields.io/badge/ekip-8%20kişi-38BDF8)
 ![Lisans](https://img.shields.io/badge/lisans-MIT-blue)
 
-[Araç](#-araç) · [Çalışırken](#-çalışırken) · [Hareketler](#-hareketler) · [Nasıl çalışır](#-nasıl-çalışır) · [Sayılarla](#-mühendislik-sayılarla) · [Güvenlik](#-güvenlik-tasarımın-merkezinde) · [Dokümanlar](#-dokümanlar) · [Ekip](#-ekip) · [Hızlı başlangıç](#-hızlı-başlangıç) · [Teknik şartname](#1-tek-bakışta)
+[Araç](#-araç) · [Çalışırken](#-çalışırken) · [Özellikler](#-özellikler) · [Hareketler](#-hareketler) · [Nasıl çalışır](#-nasıl-çalışır) · [Sayılarla](#-mühendislik-sayılarla) · [Güvenlik](#-güvenlik-tasarımın-merkezinde) · [Dokümanlar](#-dokümanlar) · [Ekip](#-ekip) · [Hızlı başlangıç](#-hızlı-başlangıç) · [Teknik şartname](#1-tek-bakışta)
 
 </div>
 
@@ -51,6 +51,30 @@ yumruk **ileri**, açık avuç **geri**, başparmak **yön**, elini çekersen ar
 </td>
 </tr>
 </table>
+
+<div align="center">
+
+<img src="docs/assets/ekip/ekip-tam.jpg" alt="HandPilot-Car ekibi" width="100%">
+
+<sub><b>HandPilot-Car ekibi</b> · yazılım ve elektrik mühendisliği, 8 kişi</sub>
+
+</div>
+
+---
+
+## ✨ Özellikler
+
+| | Özellik | Ayrıntı |
+|:-:|---|---|
+| ✋ | **Tek el, kumandasız** | Yumruk, açık avuç ve başparmak yönüyle dört komut, el çekilince dur |
+| 🧠 | **Kendi veri setimiz** | 13 kişi kodu, 10 çekim koşulu, 13.287 görsel, kişi bazlı test |
+| ⚡ | **Gerçek zamanlı** | Yaklaşık 30 FPS döngü, GPU gerekmez, sıradan laptop yeter |
+| 🔌 | **USB ya da WiFi** | Araç USB kabloyla (~3 ms) ya da WiFi ile bulunur ve bağlanır, ayar gerekmez |
+| 🌐 | **Web arayüzü** | Kamera, el iskeleti, tahmin ve araç durumu tek ekranda. Arayüz aracın kendisinden de açılır |
+| 🧊 | **3B simülasyon** | Araç olmadan hareketlerin etkisini gösteren bağımsız uygulama |
+| 🛡️ | **8 güvenlik katmanı** | El kaybı, belirsizlik, bağlantı kopması, 1 sn araç watchdog'u, sigorta |
+| 🧪 | **Test edilmiş** | 31 otomatik test: durum makinesi, kurallar, araç istemcisi |
+| 🔧 | **Kalıcı donanım** | Pertinaks plaket, ayrı güç grupları, direksiyon servosu |
 
 ---
 
@@ -149,6 +173,18 @@ flowchart LR
 
 </div>
 
+### Veri toplama düzeneği
+
+Veri toplarken ışık koşulu çeşitliliği için **kendi kurduğum düzenekten** yararlandım: laptop kamerası ve ek ışık kaynağı. Hareketler `veri_topla.py` ekranındaki geri sayımla, her saniye bir fotoğraf olacak şekilde çekildi.
+
+<div align="center">
+
+<img src="docs/assets/photos/veri-toplama-duzenegi.jpg" alt="Veri toplama düzeneği: laptop, telefon ve ışık kaynağı" width="360">
+
+<sub>Veri toplama düzeneği: ışık koşulu çeşitliliği için ek ışık kaynağı</sub>
+
+</div>
+
 ### Modellerin sonuçları
 
 Tüm modeller aynı veri setiyle, aynı dört sınıfla ve **kişi kodu bazlı ayrımla** eğitildi. Her modelin ölçüm biçimi farklı olduğundan satırlar birebir karşılaştırılmamalıdır.
@@ -227,6 +263,18 @@ Laptop donsa, kablo çekilse ya da WiFi koparsa araç **kendi kendine** durur. A
 | ⚡ | Recep Özkan | Elektrik: araç beyni, firmware, pin planı |
 | ⚡ | Sefa Eren Yalçın | Elektrik: güç ve kablolama |
 | ⚡ | Amadou Billy Sidibe | Elektrik: WiFi, güvenlik |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/ekip/ekip-2.jpg" alt="Ekip, aracın kutusuyla"><br><sub>Breadboard üzerindeki ilk devreyle</sub></td>
+<td width="50%"><img src="docs/assets/ekip/ekip-5.jpg" alt="Ekip toplantısı"><br><sub>Toplantı arası</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/assets/ekip/ekip-4.jpg" alt="Ekip, laptop ve araçla"><br><sub>Laptop ve araçla test günü</sub></td>
+<td width="50%"><img src="docs/assets/ekip/ekip-3.jpg" alt="Yazılım ekibi"><br><sub>Ekipten bir kare</sub></td>
+</tr>
+</table>
+
 
 ---
 
